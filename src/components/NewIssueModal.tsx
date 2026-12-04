@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useIssues } from '../store'
+import { useIssues } from '../useIssues'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Priority, type Status } from '../types'
 
 interface Props {

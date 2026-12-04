@@ -1,4 +1,4 @@
-import { useIssues } from '../store'
+import { useIssues } from '../useIssues'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
 import { PriorityIcon, StatusIcon } from './Icons'
 

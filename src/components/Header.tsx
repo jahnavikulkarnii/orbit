@@ -11,19 +11,21 @@ interface Props {
   onOpenPalette: () => void
   layout: 'list' | 'board'
   onLayout: (l: 'list' | 'board') => void
+  onOpenMenu: () => void
 }
 
 // Top bar of the main area: view title, live search, priority filter, command palette button.
 export const Header = forwardRef<HTMLInputElement, Props>(function Header(
-  { title, count, query, onQuery, priority, onPriority, onOpenPalette, layout, onLayout },
+  { title, count, query, onQuery, priority, onPriority, onOpenPalette, layout, onLayout, onOpenMenu },
   searchRef,
 ) {
   return (
-    <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4">
+    <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 sm:px-4">
+      <button onClick={onOpenMenu} aria-label="Open menu" aria-controls="sidebar" className="-ml-1 rounded px-1.5 py-0.5 text-[16px] text-muted hover:bg-hover md:hidden">☰</button>
       <h1 className="font-medium">{title}</h1>
       <span className="text-muted">{count}</span>
 
-      <div role="group" aria-label="Layout" className="ml-3 flex rounded-md border border-border bg-raised p-0.5 text-[12px]">
+      <div role="group" aria-label="Layout" className="ml-1 flex rounded-md sm:ml-3 border border-border bg-raised p-0.5 text-[12px]">
         {(['list', 'board'] as const).map((l) => (
           <button
             key={l}
@@ -36,7 +38,7 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
         ))}
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex min-w-0 items-center gap-2">
         <div className="relative">
           <input
             ref={searchRef}
@@ -50,7 +52,7 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
             }}
             placeholder="Search issues"
             aria-label="Search issues"
-            className="h-7 w-44 rounded-md border border-border bg-raised pl-2 pr-7 text-[12px] outline-none placeholder:text-faint focus:border-accent sm:w-56"
+            className="h-7 w-28 rounded-md border border-border bg-raised pl-2 pr-7 text-[12px] outline-none placeholder:text-faint focus:border-accent sm:w-56"
           />
           <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-faint">/</kbd>
         </div>
@@ -59,7 +61,7 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
           aria-label="Filter by priority"
           value={priority}
           onChange={(e) => onPriority(e.target.value === 'any' ? 'any' : (Number(e.target.value) as Priority))}
-          className="h-7 rounded-md border border-border bg-raised px-2 text-[12px]"
+          className="hidden h-7 rounded-md border border-border bg-raised px-2 text-[12px] sm:block"
         >
           <option value="any">Any priority</option>
           {([1, 2, 3, 4, 0] as Priority[]).map((p) => (<option key={p} value={p}>{PRIORITY_LABEL[p]}</option>))}

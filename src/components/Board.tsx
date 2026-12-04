@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useIssues } from '../store'
+import { useIssues } from '../useIssues'
 import { STATUS_LABEL, type Issue, type Status } from '../types'
 import { PriorityIcon, StatusIcon } from './Icons'
 

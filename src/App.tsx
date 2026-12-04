@@ -8,7 +8,7 @@ import { NewIssueModal } from './components/NewIssueModal'
 import { ShortcutsHelp } from './components/ShortcutsHelp'
 import { Sidebar, type View } from './components/Sidebar'
 import { Toast, type ToastData } from './components/Toast'
-import { useIssues } from './store'
+import { useIssues } from './useIssues'
 import { PRIORITY_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
@@ -49,6 +49,21 @@ export default function App() {
     try { return localStorage.getItem('orbit.layout') === 'board' ? 'board' : 'list' } catch { return 'list' }
   })
   useEffect(() => { try { localStorage.setItem('orbit.layout', layout) } catch { /* ignore */ } }, [layout])
+
+  // Theme: saved choice, otherwise follow the operating system.
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      const saved = localStorage.getItem('orbit.theme')
+      if (saved === 'light' || saved === 'dark') return saved
+    } catch { /* ignore */ }
+    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  })
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light')
+    try { localStorage.setItem('orbit.theme', theme) } catch { /* ignore */ }
+  }, [theme])
+  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const counts = useMemo(
     () => ({
@@ -95,9 +110,11 @@ export default function App() {
     { id: 'go-backlog', section: 'Navigate', label: 'Go to Backlog', run: () => setView('backlog') },
     ...([1, 2, 3, 4, 0] as Priority[]).map((p) => ({ id: `prio-${p}`, section: 'Filter', label: `Show priority: ${PRIORITY_LABEL[p]}`, run: () => setPriority(p) })),
     { id: 'clear', section: 'Filter', label: 'Clear filters', run: clearFilters },
+    { id: 'theme', section: 'Settings', label: 'Toggle light / dark theme', run: toggleTheme },
+    { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
     ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
     { id: 'help', section: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
-  ], [openNew, undo, state.issues])
+  ], [openNew, undo, state.issues, toggleTheme, dispatch, showToast])
 
   // Global keyboard shortcuts.
   useEffect(() => {
@@ -131,7 +148,16 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <Sidebar view={view} onView={setView} onNewIssue={() => openNew()} counts={counts} />
+      <Sidebar
+        view={view}
+        onView={setView}
+        onNewIssue={() => { setMenuOpen(false); openNew() }}
+        counts={counts}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        mobileOpen={menuOpen}
+        onCloseMobile={() => setMenuOpen(false)}
+      />
       <main className="flex min-w-0 flex-1 flex-col">
         <Header
           ref={searchRef}
@@ -144,6 +170,7 @@ export default function App() {
           onOpenPalette={() => setPaletteOpen(true)}
           layout={layout}
           onLayout={setLayout}
+          onOpenMenu={() => setMenuOpen(true)}
         />
         {layout === 'board' && !(isFiltered && visible.length === 0) ? (
           <Board issues={visible} onNewIssue={openNew} onOpen={open} />
@@ -158,6 +185,9 @@ export default function App() {
             onDeleted={onDeleted}
           />
         )}
+        <p className="border-t border-border px-3 py-1.5 text-[11px] text-faint md:hidden">
+          Clone Hackathon practice build · not affiliated with Linear
+        </p>
       </main>
       {openIssue && <IssueDetail issue={openIssue} onClose={() => setOpenId(null)} onDeleted={onDeleted} />}
       {modalStatus && <NewIssueModal initialStatus={modalStatus} onClose={() => setModalStatus(null)} />}

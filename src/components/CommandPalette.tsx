@@ -28,8 +28,7 @@ export function CommandPalette({ commands, onClose }: Props) {
     return commands.filter((c) => c.label.toLowerCase().includes(q) || c.section.toLowerCase().includes(q))
   }, [commands, query])
 
-  // Keep the highlighted row inside the list and visible.
-  useEffect(() => setActive(0), [query])
+  // Keep the highlighted row visible.
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [active])
@@ -55,7 +54,6 @@ export function CommandPalette({ commands, onClose }: Props) {
     }
   }
 
-  let lastSection = ''
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[14vh]" onMouseDown={onClose}>
       <div
@@ -69,7 +67,7 @@ export function CommandPalette({ commands, onClose }: Props) {
         <input
           ref={inputRef}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setActive(0) }}
           placeholder="Type a command or search issues…"
           aria-label="Command"
           role="combobox"
@@ -81,8 +79,7 @@ export function CommandPalette({ commands, onClose }: Props) {
         <ul id="palette-list" ref={listRef} role="listbox" className="max-h-80 overflow-y-auto py-1">
           {results.length === 0 && <li className="px-4 py-6 text-center text-muted">No matching commands</li>}
           {results.map((cmd, i) => {
-            const header = cmd.section !== lastSection ? cmd.section : null
-            lastSection = cmd.section
+            const header = i === 0 || results[i - 1].section !== cmd.section ? cmd.section : null
             return (
               <li key={cmd.id}>
                 {header && <p className="px-4 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-faint">{header}</p>}

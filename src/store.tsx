@@ -1,16 +1,17 @@
-import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react'
+import { useEffect, useReducer, type ReactNode } from 'react'
+import { IssueContext } from './useIssues'
 import type { Issue, Priority, Status } from './types'
 import { SEED_ISSUES } from './seed'
 
 const STORAGE_KEY = 'orbit.v1'
 const MAX_UNDO = 50
 
-interface Saved {
+export interface Saved {
   issues: Issue[]
   nextNumber: number // used to build the next id, ORB-<n>
 }
 
-interface State extends Saved {
+export interface State extends Saved {
   past: Saved[] // undo history, newest last (kept in memory only)
 }
 
@@ -18,6 +19,7 @@ export type Action =
   | { type: 'create'; title: string; description: string; status: Status; priority: Priority }
   | { type: 'update'; id: string; changes: Partial<Pick<Issue, 'title' | 'description' | 'status' | 'priority'>> }
   | { type: 'delete'; id: string }
+  | { type: 'reset' }
   | { type: 'undo' }
 
 // Applies one change and returns the new saved data. Pure: no side effects.
@@ -40,6 +42,8 @@ function apply(s: Saved, action: Exclude<Action, { type: 'undo' }>): Saved {
       return { ...s, issues: s.issues.map((i) => (i.id === action.id ? { ...i, ...action.changes, updatedAt: now } : i)) }
     case 'delete':
       return { ...s, issues: s.issues.filter((i) => i.id !== action.id) }
+    case 'reset':
+      return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1 }
   }
 }
 
@@ -70,8 +74,6 @@ function loadInitial(): State {
   return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1, past: [] }
 }
 
-const IssueContext = createContext<{ state: State; dispatch: (a: Action) => void } | null>(null)
-
 export function IssueProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, loadInitial)
 
@@ -85,10 +87,4 @@ export function IssueProvider({ children }: { children: ReactNode }) {
   }, [state.issues, state.nextNumber])
 
   return <IssueContext.Provider value={{ state, dispatch }}>{children}</IssueContext.Provider>
-}
-
-export function useIssues() {
-  const ctx = useContext(IssueContext)
-  if (!ctx) throw new Error('useIssues must be used inside IssueProvider')
-  return ctx
 }

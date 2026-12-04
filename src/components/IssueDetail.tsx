@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useIssues } from '../store'
+import { useIssues } from '../useIssues'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
 
 interface Props {
@@ -15,13 +15,15 @@ function formatDateTime(ms: number) {
 // Side panel for one issue. Title and description save when you leave the field.
 export function IssueDetail({ issue, onClose, onDeleted }: Props) {
   const { dispatch } = useIssues()
-  const [title, setTitle] = useState(issue.title)
-  const [description, setDescription] = useState(issue.description)
+  // Drafts exist only while a field is being edited; otherwise the saved issue is shown,
+  // so undo and other changes always appear immediately.
+  const [titleDraft, setTitleDraft] = useState<string | null>(null)
+  const [descDraft, setDescDraft] = useState<string | null>(null)
   const [error, setError] = useState('')
   const closeRef = useRef<HTMLButtonElement>(null)
+  const title = titleDraft ?? issue.title
+  const description = descDraft ?? issue.description
 
-  // Show fresh values when another issue is opened, or after undo.
-  useEffect(() => { setTitle(issue.title); setDescription(issue.description); setError('') }, [issue.id, issue.title, issue.description])
   useEffect(() => closeRef.current?.focus(), [issue.id])
 
   useEffect(() => {
@@ -34,14 +36,19 @@ export function IssueDetail({ issue, onClose, onDeleted }: Props) {
   }, [onClose])
 
   function saveTitle() {
-    const t = title.trim()
-    if (!t) { setError('Title cannot be empty'); setTitle(issue.title); return }
+    if (titleDraft === null) return
+    const t = titleDraft.trim()
+    setTitleDraft(null)
+    if (!t) { setError('Title cannot be empty'); return }
     setError('')
     if (t !== issue.title) dispatch({ type: 'update', id: issue.id, changes: { title: t } })
   }
 
   function saveDescription() {
-    if (description.trim() !== issue.description) dispatch({ type: 'update', id: issue.id, changes: { description: description.trim() } })
+    if (descDraft === null) return
+    const d = descDraft.trim()
+    setDescDraft(null)
+    if (d !== issue.description) dispatch({ type: 'update', id: issue.id, changes: { description: d } })
   }
 
   return (
@@ -56,18 +63,25 @@ export function IssueDetail({ issue, onClose, onDeleted }: Props) {
 
       <div className="flex-1 overflow-y-auto p-4">
         <label className="sr-only" htmlFor="detail-title">Title</label>
-        <input
+        <textarea
           id="detail-title"
+          rows={2}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => setTitleDraft(e.target.value.replace(/\n/g, ''))}
           onBlur={saveTitle}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-            if (e.key === 'Escape') { setTitle(issue.title); e.currentTarget.blur() }
+            if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+            if (e.key === 'Escape') {
+              // Cancel: drop the draft first, blur after React re-renders so nothing is saved.
+              const el = e.currentTarget
+              setTitleDraft(null)
+              setError('')
+              requestAnimationFrame(() => el.blur())
+            }
           }}
           maxLength={200}
           aria-invalid={!!error}
-          className="w-full rounded bg-transparent text-[17px] font-medium outline-none focus:bg-raised"
+          className="w-full resize-none rounded bg-transparent text-[17px] font-medium leading-snug outline-none focus:bg-raised"
         />
         {error && <p role="alert" className="mt-1 text-[12px] text-red-400">{error}</p>}
 
@@ -75,7 +89,7 @@ export function IssueDetail({ issue, onClose, onDeleted }: Props) {
         <textarea
           id="detail-desc"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => setDescDraft(e.target.value)}
           onBlur={saveDescription}
           placeholder="Add a description…"
           rows={6}
