@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Board } from './components/Board'
 import { CommandPalette, type Command } from './components/CommandPalette'
 import { Header } from './components/Header'
 import { IssueList } from './components/IssueList'
@@ -38,6 +39,10 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+  const [layout, setLayout] = useState<'list' | 'board'>(() => {
+    try { return localStorage.getItem('orbit.layout') === 'board' ? 'board' : 'list' } catch { return 'list' }
+  })
+  useEffect(() => { try { localStorage.setItem('orbit.layout', layout) } catch { /* ignore */ } }, [layout])
 
   const counts = useMemo(
     () => ({
@@ -60,6 +65,8 @@ export default function App() {
   const commands: Command[] = useMemo(() => [
     { id: 'new', section: 'Issues', label: 'Create new issue', hint: 'C', run: () => openNew() },
     { id: 'search', section: 'Issues', label: 'Search issues', hint: '/', run: () => setTimeout(() => searchRef.current?.focus(), 0) },
+    { id: 'layout-list', section: 'Navigate', label: 'Show as list', hint: 'Ctrl B', run: () => setLayout('list') },
+    { id: 'layout-board', section: 'Navigate', label: 'Show as board', hint: 'Ctrl B', run: () => setLayout('board') },
     { id: 'go-all', section: 'Navigate', label: 'Go to All issues', run: () => setView('all') },
     { id: 'go-active', section: 'Navigate', label: 'Go to Active', run: () => setView('active') },
     { id: 'go-backlog', section: 'Navigate', label: 'Go to Backlog', run: () => setView('backlog') },
@@ -74,6 +81,11 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPaletteOpen((o) => !o)
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && !anyOverlay) {
+        e.preventDefault()
+        setLayout((l) => (l === 'list' ? 'board' : 'list'))
         return
       }
       if (anyOverlay || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
@@ -98,12 +110,18 @@ export default function App() {
           priority={priority}
           onPriority={setPriority}
           onOpenPalette={() => setPaletteOpen(true)}
+          layout={layout}
+          onLayout={setLayout}
         />
-        <IssueList issues={visible} onNewIssue={openNew} isFiltered={isFiltered} onClearFilters={clearFilters} />
+        {layout === 'board' && !(isFiltered && visible.length === 0) ? (
+          <Board issues={visible} onNewIssue={openNew} />
+        ) : (
+          <IssueList issues={visible} onNewIssue={openNew} isFiltered={isFiltered} onClearFilters={clearFilters} />
+        )}
       </main>
       {modalStatus && <NewIssueModal initialStatus={modalStatus} onClose={() => setModalStatus(null)} />}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
-      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} extra={[['Ctrl/⌘ + B', 'Switch list / board'], ['[  ]', 'Move focused card left / right']]} />}
     </div>
   )
 }

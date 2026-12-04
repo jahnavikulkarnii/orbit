@@ -22,8 +22,13 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Priority filter, with a dedicated "no results" state and one-click clear
 - Keyboard shortcuts help (`?`)
 
+### Milestone 3 (done)
+- Kanban board view (`Ctrl/⌘ + B` toggles list / board, choice remembered)
+- Drag cards between columns to change status, with a highlighted drop target
+- Keyboard alternative to dragging: focus a card and press `[` or `]`
+- Empty columns show a drop hint
+
 ### Coming next
-- Kanban board view with drag and drop
 - Undo (`Ctrl/⌘ + Z`)
 - Issue detail panel
 - Mobile layout with a slide-out sidebar
@@ -35,6 +40,8 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 | `C` | New issue |
 | `/` | Search issues |
 | `?` | Keyboard shortcuts |
+| `Ctrl/⌘ + B` | Switch list / board |
+| `[` / `]` | Move focused board card left / right |
 | `Ctrl/⌘ + Enter` | Create issue (inside the modal) |
 | `Esc` | Close modal |
 
@@ -51,6 +58,7 @@ src/
   components/
     Sidebar.tsx       Workspace, New issue button, views
     Header.tsx        View title, search, priority filter
+    Board.tsx         Kanban columns, drag and drop, keyboard moves
     CommandPalette.tsx  Ctrl/⌘+K palette with keyboard navigation
     ShortcutsHelp.tsx Keyboard shortcut reference
     IssueList.tsx     Grouped list, collapsible groups, empty state

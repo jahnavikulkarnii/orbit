@@ -9,17 +9,32 @@ interface Props {
   priority: Priority | 'any'
   onPriority: (p: Priority | 'any') => void
   onOpenPalette: () => void
+  layout: 'list' | 'board'
+  onLayout: (l: 'list' | 'board') => void
 }
 
 // Top bar of the main area: view title, live search, priority filter, command palette button.
 export const Header = forwardRef<HTMLInputElement, Props>(function Header(
-  { title, count, query, onQuery, priority, onPriority, onOpenPalette },
+  { title, count, query, onQuery, priority, onPriority, onOpenPalette, layout, onLayout },
   searchRef,
 ) {
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4">
       <h1 className="font-medium">{title}</h1>
       <span className="text-muted">{count}</span>
+
+      <div role="group" aria-label="Layout" className="ml-3 flex rounded-md border border-border bg-raised p-0.5 text-[12px]">
+        {(['list', 'board'] as const).map((l) => (
+          <button
+            key={l}
+            onClick={() => onLayout(l)}
+            aria-pressed={layout === l}
+            className={`rounded px-2 py-0.5 capitalize ${layout === l ? 'bg-hover text-text' : 'text-muted hover:text-text'}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
 
       <div className="ml-auto flex items-center gap-2">
         <div className="relative">
