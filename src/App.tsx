@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from './components/Board'
 import { CommandPalette, type Command } from './components/CommandPalette'
 import { Header } from './components/Header'
+import { IssueDetail } from './components/IssueDetail'
 import { IssueList } from './components/IssueList'
 import { NewIssueModal } from './components/NewIssueModal'
 import { ShortcutsHelp } from './components/ShortcutsHelp'
 import { Sidebar, type View } from './components/Sidebar'
+import { Toast, type ToastData } from './components/Toast'
 import { useIssues } from './store'
-import type { Issue, Priority, Status } from './types'
+import { PRIORITY_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
+type Layout = 'list' | 'board'
 
 function inView(issue: Issue, view: View) {
   if (view === 'active') return issue.status === 'todo' || issue.status === 'in_progress'
@@ -31,15 +34,18 @@ function isTyping(target: EventTarget | null) {
 }
 
 export default function App() {
-  const { state } = useIssues()
+  const { state, dispatch } = useIssues()
   const [view, setView] = useState<View>('all')
   const [query, setQuery] = useState('')
   const [priority, setPriority] = useState<Priority | 'any'>('any')
   const [modalStatus, setModalStatus] = useState<Status | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [toast, setToast] = useState<ToastData | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
-  const [layout, setLayout] = useState<'list' | 'board'>(() => {
+  const [layout, setLayout] = useState<Layout>(() => {
     try { return localStorage.getItem('orbit.layout') === 'board' ? 'board' : 'list' } catch { return 'list' }
   })
   useEffect(() => { try { localStorage.setItem('orbit.layout', layout) } catch { /* ignore */ } }, [layout])
@@ -56,46 +62,72 @@ export default function App() {
     () => state.issues.filter((i) => inView(i, view) && matches(i, query, priority)),
     [state.issues, view, query, priority],
   )
+  // Same order as the list on screen, used for J/K navigation.
+  const ordered = useMemo(() => STATUS_ORDER.flatMap((s) => visible.filter((i) => i.status === s)), [visible])
+  const openIssue = state.issues.find((i) => i.id === openId) ?? null
   const isFiltered = query.trim() !== '' || priority !== 'any'
   const anyOverlay = modalStatus !== null || paletteOpen || helpOpen
 
+  const hideToast = useCallback(() => setToast(null), [])
+  const showToast = useCallback((message: string, action?: ToastData['action']) => setToast({ id: Date.now(), message, action }), [])
+  const undo = useCallback(() => {
+    if (state.past.length === 0) { showToast('Nothing to undo'); return }
+    dispatch({ type: 'undo' })
+    showToast('Undone')
+  }, [state.past.length, dispatch, showToast])
+  const onDeleted = useCallback((id: string) => {
+    if (openId === id) setOpenId(null)
+    showToast(`Deleted ${id}`, { label: 'Undo', run: () => dispatch({ type: 'undo' }) })
+  }, [openId, dispatch, showToast])
+
   const openNew = useCallback((status?: Status) => setModalStatus(status ?? (view === 'backlog' ? 'backlog' : 'todo')), [view])
   const clearFilters = () => { setQuery(''); setPriority('any') }
+  const open = (id: string) => { setSelectedId(id); setOpenId(id) }
 
   const commands: Command[] = useMemo(() => [
     { id: 'new', section: 'Issues', label: 'Create new issue', hint: 'C', run: () => openNew() },
     { id: 'search', section: 'Issues', label: 'Search issues', hint: '/', run: () => setTimeout(() => searchRef.current?.focus(), 0) },
+    { id: 'undo', section: 'Issues', label: 'Undo last change', hint: 'Ctrl Z', run: undo },
     { id: 'layout-list', section: 'Navigate', label: 'Show as list', hint: 'Ctrl B', run: () => setLayout('list') },
     { id: 'layout-board', section: 'Navigate', label: 'Show as board', hint: 'Ctrl B', run: () => setLayout('board') },
     { id: 'go-all', section: 'Navigate', label: 'Go to All issues', run: () => setView('all') },
     { id: 'go-active', section: 'Navigate', label: 'Go to Active', run: () => setView('active') },
     { id: 'go-backlog', section: 'Navigate', label: 'Go to Backlog', run: () => setView('backlog') },
-    ...([1, 2, 3, 4, 0] as Priority[]).map((p) => ({ id: `prio-${p}`, section: 'Filter', label: `Show priority: ${['No priority', 'Urgent', 'High', 'Medium', 'Low'][p]}`, run: () => setPriority(p) })),
+    ...([1, 2, 3, 4, 0] as Priority[]).map((p) => ({ id: `prio-${p}`, section: 'Filter', label: `Show priority: ${PRIORITY_LABEL[p]}`, run: () => setPriority(p) })),
     { id: 'clear', section: 'Filter', label: 'Clear filters', run: clearFilters },
+    ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
     { id: 'help', section: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
-  ], [openNew])
+  ], [openNew, undo, state.issues])
 
   // Global keyboard shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setPaletteOpen((o) => !o)
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && !anyOverlay) {
-        e.preventDefault()
-        setLayout((l) => (l === 'list' ? 'board' : 'list'))
-        return
-      }
-      if (anyOverlay || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key.toLowerCase() === 'c') { e.preventDefault(); openNew() }
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen((o) => !o); return }
+      if (anyOverlay || isTyping(e.target)) return
+      if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); setLayout((l) => (l === 'list' ? 'board' : 'list')); return }
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return }
+      if (mod || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (key === 'c') { e.preventDefault(); openNew() }
       else if (e.key === '/') { e.preventDefault(); searchRef.current?.focus() }
       else if (e.key === '?') { e.preventDefault(); setHelpOpen(true) }
+      else if (layout === 'list' && (key === 'j' || key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        if (ordered.length === 0) return
+        e.preventDefault()
+        const step = key === 'j' || e.key === 'ArrowDown' ? 1 : -1
+        const idx = ordered.findIndex((i) => i.id === selectedId)
+        const next = ordered[Math.min(Math.max(idx === -1 ? 0 : idx + step, 0), ordered.length - 1)]
+        setSelectedId(next.id)
+        if (openId) setOpenId(next.id)
+        document.querySelector(`[data-issue-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' })
+      } else if (e.key === 'Enter' && selectedId && layout === 'list') {
+        e.preventDefault(); setOpenId(selectedId)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [anyOverlay, openNew])
+  }, [anyOverlay, openNew, undo, layout, ordered, selectedId, openId])
 
   return (
     <div className="flex h-full">
@@ -114,14 +146,35 @@ export default function App() {
           onLayout={setLayout}
         />
         {layout === 'board' && !(isFiltered && visible.length === 0) ? (
-          <Board issues={visible} onNewIssue={openNew} />
+          <Board issues={visible} onNewIssue={openNew} onOpen={open} />
         ) : (
-          <IssueList issues={visible} onNewIssue={openNew} isFiltered={isFiltered} onClearFilters={clearFilters} />
+          <IssueList
+            issues={visible}
+            onNewIssue={openNew}
+            isFiltered={isFiltered}
+            onClearFilters={clearFilters}
+            selectedId={selectedId}
+            onOpen={open}
+            onDeleted={onDeleted}
+          />
         )}
       </main>
+      {openIssue && <IssueDetail issue={openIssue} onClose={() => setOpenId(null)} onDeleted={onDeleted} />}
       {modalStatus && <NewIssueModal initialStatus={modalStatus} onClose={() => setModalStatus(null)} />}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
-      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} extra={[['Ctrl/⌘ + B', 'Switch list / board'], ['[  ]', 'Move focused card left / right']]} />}
+      {helpOpen && (
+        <ShortcutsHelp
+          onClose={() => setHelpOpen(false)}
+          extra={[
+            ['Ctrl/⌘ + Z', 'Undo last change'],
+            ['Ctrl/⌘ + B', 'Switch list / board'],
+            ['J / K  or  ↓ / ↑', 'Move through issues'],
+            ['Enter', 'Open selected issue'],
+            ['[  ]', 'Move focused card left / right'],
+          ]}
+        />
+      )}
+      {toast && <Toast toast={toast} onDone={hideToast} />}
     </div>
   )
 }

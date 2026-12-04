@@ -8,10 +8,13 @@ interface Props {
   onNewIssue: (status?: Status) => void
   isFiltered?: boolean
   onClearFilters?: () => void
+  selectedId?: string | null
+  onOpen?: (id: string) => void
+  onDeleted?: (id: string) => void
 }
 
 // Groups issues by status. Each group header can collapse; empty groups are hidden.
-export function IssueList({ issues, onNewIssue, isFiltered, onClearFilters }: Props) {
+export function IssueList({ issues, onNewIssue, isFiltered, onClearFilters, selectedId, onOpen, onDeleted }: Props) {
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set())
 
   if (issues.length === 0 && isFiltered) {
@@ -68,7 +71,7 @@ export function IssueList({ issues, onNewIssue, isFiltered, onClearFilters }: Pr
                 +
               </button>
             </div>
-            {isOpen && (<ul>{group.map((issue) => (<IssueRow key={issue.id} issue={issue} />))}</ul>)}
+            {isOpen && (<ul>{group.map((issue) => (<IssueRow key={issue.id} issue={issue} selected={issue.id === selectedId} onOpen={onOpen} onDeleted={onDeleted} />))}</ul>)}
           </section>
         )
       })}

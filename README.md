@@ -28,9 +28,14 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Keyboard alternative to dragging: focus a card and press `[` or `]`
 - Empty columns show a drop hint
 
+### Milestone 4 (done)
+- Undo (`Ctrl/⌘ + Z`) for every change, with a 50-step history kept in the reducer
+- Toast after deleting an issue, with a one-click Undo button
+- Issue detail panel: edit title (empty titles rejected) and description, change status and priority, see created/updated times, delete
+- Keyboard navigation in the list: `J`/`K` or arrow keys to move, `Enter` to open
+- Jump to any issue from the command palette
+
 ### Coming next
-- Undo (`Ctrl/⌘ + Z`)
-- Issue detail panel
 - Mobile layout with a slide-out sidebar
 
 ## Keyboard shortcuts
@@ -42,6 +47,9 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 | `?` | Keyboard shortcuts |
 | `Ctrl/⌘ + B` | Switch list / board |
 | `[` / `]` | Move focused board card left / right |
+| `Ctrl/⌘ + Z` | Undo last change |
+| `J` / `K` or `↓` / `↑` | Move through issues |
+| `Enter` | Open selected issue |
 | `Ctrl/⌘ + Enter` | Create issue (inside the modal) |
 | `Esc` | Close modal |
 
@@ -52,7 +60,7 @@ React 19 · TypeScript · Vite · Tailwind CSS v4 · `useReducer` + Context for 
 ```
 src/
   types.ts            Issue, Status, Priority types and labels
-  store.tsx           Reducer (create/update/delete), context, localStorage save/load
+  store.tsx           Reducer (create/update/delete/undo), undo history, localStorage save/load
   seed.ts             Starter issues for the first visit
   App.tsx             Layout, view filtering, global shortcuts
   components/
@@ -60,6 +68,8 @@ src/
     Header.tsx        View title, search, priority filter
     Board.tsx         Kanban columns, drag and drop, keyboard moves
     CommandPalette.tsx  Ctrl/⌘+K palette with keyboard navigation
+    IssueDetail.tsx   Side panel to edit one issue
+    Toast.tsx         Bottom notification with optional Undo
     ShortcutsHelp.tsx Keyboard shortcut reference
     IssueList.tsx     Grouped list, collapsible groups, empty state
     IssueRow.tsx      One issue: priority, id, status, title, date
