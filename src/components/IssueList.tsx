@@ -6,11 +6,25 @@ import { IssueRow } from './IssueRow'
 interface Props {
   issues: Issue[]
   onNewIssue: (status?: Status) => void
+  isFiltered?: boolean
+  onClearFilters?: () => void
 }
 
 // Groups issues by status. Each group header can collapse; empty groups are hidden.
-export function IssueList({ issues, onNewIssue }: Props) {
+export function IssueList({ issues, onNewIssue, isFiltered, onClearFilters }: Props) {
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set())
+
+  if (issues.length === 0 && isFiltered) {
+    return (
+      <div className="grid flex-1 place-items-center p-8 text-center">
+        <div className="animate-pop">
+          <p className="mb-1 text-text">No issues match your search</p>
+          <p className="mb-4 text-muted">Try a different word, or clear the filters.</p>
+          <button onClick={onClearFilters} className="rounded-md border border-border bg-raised px-3 py-1.5 hover:bg-hover">Clear filters</button>
+        </div>
+      </div>
+    )
+  }
 
   if (issues.length === 0) {
     return (

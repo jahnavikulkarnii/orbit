@@ -16,10 +16,14 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Data saved in `localStorage` and restored on reload (falls back safely if storage is blocked or corrupted)
 - Design tokens (colours, fonts) in one place, visible keyboard focus rings, reduced-motion support
 
+### Milestone 2 (done)
+- Command palette (`Ctrl/⌘ + K`): filter commands as you type, arrow keys + Enter to run, grouped sections
+- Instant search across title, ID and description (`/` to focus, `Esc` to clear)
+- Priority filter, with a dedicated "no results" state and one-click clear
+- Keyboard shortcuts help (`?`)
+
 ### Coming next
-- Command palette (`Ctrl/⌘ + K`)
 - Kanban board view with drag and drop
-- Search and filters
 - Undo (`Ctrl/⌘ + Z`)
 - Issue detail panel
 - Mobile layout with a slide-out sidebar
@@ -27,7 +31,10 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 ## Keyboard shortcuts
 | Key | Action |
 |---|---|
+| `Ctrl/⌘ + K` | Command palette |
 | `C` | New issue |
+| `/` | Search issues |
+| `?` | Keyboard shortcuts |
 | `Ctrl/⌘ + Enter` | Create issue (inside the modal) |
 | `Esc` | Close modal |
 
@@ -43,6 +50,9 @@ src/
   App.tsx             Layout, view filtering, global shortcuts
   components/
     Sidebar.tsx       Workspace, New issue button, views
+    Header.tsx        View title, search, priority filter
+    CommandPalette.tsx  Ctrl/⌘+K palette with keyboard navigation
+    ShortcutsHelp.tsx Keyboard shortcut reference
     IssueList.tsx     Grouped list, collapsible groups, empty state
     IssueRow.tsx      One issue: priority, id, status, title, date
     NewIssueModal.tsx Create form with validation
