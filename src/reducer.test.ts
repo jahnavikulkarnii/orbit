@@ -52,4 +52,10 @@ describe('issue store', () => {
     expect(reset.issues).toHaveLength(8)
     expect(reducer(reset, { type: 'undo' }).issues).toHaveLength(7)
   })
+
+  it('a new issue keeps the status and priority it was created with', () => {
+    const s = reducer(start(), { type: 'create', title: 'My test', description: '', status: 'backlog', priority: 1 })
+    expect(s.issues[0].status).toBe('backlog')
+    expect(s.issues[0].priority).toBe(1)
+  })
 })
