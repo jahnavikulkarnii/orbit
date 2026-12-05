@@ -1,5 +1,6 @@
-# Builds the app and publishes it to GitHub Pages on every push to main.
-name: Deploy to GitHub Pages
+# On every push to main: check the code, run the tests, build, and publish to GitHub Pages.
+# If lint or any test fails, nothing is deployed.
+name: Test and deploy
 
 on:
   push:
@@ -24,7 +25,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run build
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

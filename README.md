@@ -1,5 +1,7 @@
 # Orbit · issue tracker
 
+[![Test and deploy](https://github.com/jahnavikulkarnii/orbit/actions/workflows/deploy.yml/badge.svg)](https://github.com/jahnavikulkarnii/orbit/actions/workflows/deploy.yml)
+
 A clean-room, Linear-style issue tracker built from scratch in React + TypeScript as practice for **Clone Hackathon 2026** (haX.baby) · Team Interstellar.
 
 > Educational build. Independent project, not affiliated with or endorsed by Linear. No code, styles or assets were copied from any product; every icon is drawn in SVG by hand.
@@ -43,10 +45,11 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 | `Esc` | Close dialog / clear search |
 
 ## How it works
-- **State:** one `useReducer` store (`src/store.tsx`). Every change (create, update, delete, reset) goes through a pure `apply()` function. Before each change the reducer saves a snapshot, so undo is just "pop the last snapshot".
+- **State:** one `useReducer` store (`src/reducer.ts`, provided by `src/store.tsx`). Every change (create, update, delete, reset) goes through a pure `apply()` function. Before each change the reducer saves a snapshot, so undo is just "pop the last snapshot".
 - **Persistence:** issues are written to `localStorage` after every change; the undo history stays in memory.
 - **Design tokens:** colours and fonts live in `src/index.css` under `@theme`; the light theme overrides the same variables, so components never hard-code colours.
-- **Deploy:** GitHub Actions builds with Vite and publishes to GitHub Pages on every push to `main`.
+- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, the 50-step limit, reset).
+- **Deploy:** on every push to `main`, GitHub Actions runs lint and the tests, then builds with Vite and publishes to GitHub Pages. If a check fails, nothing is deployed.
 
 ## Tech stack
 React 19 · TypeScript · Vite · Tailwind CSS v4 · GitHub Actions → GitHub Pages. No UI library, no state library.
@@ -55,7 +58,9 @@ React 19 · TypeScript · Vite · Tailwind CSS v4 · GitHub Actions → GitHub P
 ```
 src/
   types.ts              Issue, Status, Priority types and labels
-  store.tsx             Reducer, undo history, localStorage save/load
+  reducer.ts            Pure data logic: reducer, undo history, loading saved data
+  reducer.test.ts       Unit tests for the reducer (Vitest)
+  store.tsx             React provider that holds the data and saves it
   seed.ts               Starter issues for the first visit
   App.tsx               Layout, filtering, global shortcuts, theme
   components/
@@ -75,7 +80,9 @@ src/
 ## Run locally
 ```bash
 npm install
-npm run dev
+npm run dev      # start locally
+npm test         # run the unit tests
+npm run lint     # check the code
 ```
 
 ## Build history
@@ -84,6 +91,7 @@ npm run dev
 3. Kanban board with drag and drop
 4. Undo, toast, issue detail panel, keyboard navigation
 5. Mobile layout, light theme, reset demo data
+6. Unit tests and a lint + test check before every deploy
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.
