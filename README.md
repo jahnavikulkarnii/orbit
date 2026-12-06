@@ -8,6 +8,26 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 
 **Live:** https://jahnavikulkarnii.github.io/orbit/
 
+![Orbit demo: create an issue with C, switch to the board from the command palette, drag a card, undo](docs/demo.webp)
+
+<sub>Create an issue with `C` → `Ctrl+K` "board" → drag a card → `Ctrl+Z` undo → `Ctrl+B` back to the list.</sub>
+
+## Screenshots
+
+| List + detail panel | Command palette |
+|---|---|
+| ![List view with an issue open in the detail panel](docs/list-detail.png) | ![Command palette with grouped commands](docs/command-palette.png) |
+| **Board, dark theme** | **Board, light theme** |
+| ![Kanban board in the dark theme](docs/board-dark.png) | ![Kanban board in the light theme](docs/board-light.png) |
+
+**Mobile (390px):** compact list, slide-out sidebar, full-width detail panel
+
+| | | |
+|---|---|---|
+| ![Issue list on a phone](docs/mobile-list.png) | ![Slide-out sidebar on a phone](docs/mobile-menu.png) | ![Issue detail panel on a phone](docs/mobile-detail.png) |
+
+<sub>All media is recorded automatically from the real app by `scripts/capture.mjs` (see the *Update README media* workflow).</sub>
+
 ## Features
 
 **Issues**
@@ -75,6 +95,9 @@ src/
     ShortcutsHelp.tsx   Keyboard shortcut reference
     Toast.tsx           Bottom notification with optional Undo
     Icons.tsx           Status and priority icons drawn as SVG
+scripts/
+  capture.mjs           Records the README demo and screenshots (Playwright)
+docs/                   README demo animation and screenshots
 ```
 
 ## Run locally
@@ -92,6 +115,7 @@ npm run lint     # check the code
 4. Undo, toast, issue detail panel, keyboard navigation
 5. Mobile layout, light theme, reset demo data
 6. Unit tests and a lint + test check before every deploy
+7. README demo and screenshots, recorded automatically by a Playwright script
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.
