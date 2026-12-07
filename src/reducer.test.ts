@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reducer, type State } from './reducer'
+import { parseSaved, reducer, type State } from './reducer'
 import { SEED_ISSUES } from './seed'
 
 // A fresh starting state for every test: the 8 demo issues, no undo history.
@@ -87,5 +87,51 @@ describe('issue store', () => {
     expect(s.issues.some((i) => i.id === 'ORB-2')).toBe(true)
     s = reducer(s, { type: 'redo' })
     expect(s.issues).toHaveLength(6)
+  })
+})
+
+describe('edge cases', () => {
+  it('ignores a new issue with an empty title', () => {
+    const s = start()
+    expect(reducer(s, { type: 'create', title: '   ', description: '', status: 'todo', priority: 0 })).toBe(s)
+  })
+
+  it('updating or deleting an unknown issue changes nothing and adds no undo step', () => {
+    const s = start()
+    expect(reducer(s, { type: 'update', id: 'ORB-999', changes: { title: 'x' } })).toBe(s)
+    expect(reducer(s, { type: 'delete', id: 'ORB-999' })).toBe(s)
+  })
+
+  it('setting a field to the value it already has adds no undo step', () => {
+    const s = start()
+    const first = s.issues[0]
+    expect(reducer(s, { type: 'update', id: first.id, changes: { status: first.status } })).toBe(s)
+  })
+})
+
+describe('loading saved data', () => {
+  const good = { id: 'ORB-3', title: 'A', description: '', status: 'todo', priority: 2, createdAt: 1, updatedAt: 1 }
+
+  it('returns null for empty or broken JSON, so the app falls back to demo data', () => {
+    expect(parseSaved(null)).toBeNull()
+    expect(parseSaved('{not json')).toBeNull()
+    expect(parseSaved('"hello"')).toBeNull()
+    expect(parseSaved('{"issues":"nope"}')).toBeNull()
+  })
+
+  it('drops invalid issues but keeps the valid ones', () => {
+    const raw = JSON.stringify({ issues: [good, { id: 'ORB-4', title: 5 }, { ...good, id: 'x', status: 'weird' }], nextNumber: 9 })
+    expect(parseSaved(raw)).toEqual({ issues: [good], nextNumber: 9 })
+  })
+
+  it('keeps only the first copy of a duplicated id', () => {
+    const raw = JSON.stringify({ issues: [good, { ...good, title: 'B' }], nextNumber: 4 })
+    expect(parseSaved(raw)?.issues).toEqual([good])
+  })
+
+  it('raises nextNumber past the highest id so new issues never reuse one', () => {
+    const raw = JSON.stringify({ issues: [{ ...good, id: 'ORB-12' }], nextNumber: 2 })
+    expect(parseSaved(raw)?.nextNumber).toBe(13)
+    expect(parseSaved(JSON.stringify({ issues: [] }))?.nextNumber).toBe(1)
   })
 })

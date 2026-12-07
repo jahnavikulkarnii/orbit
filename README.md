@@ -67,9 +67,10 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 
 ## How it works
 - **State:** one `useReducer` store (`src/reducer.ts`, provided by `src/store.tsx`). Every change (create, update, delete, reset) goes through a pure `apply()` function. Before each change the reducer saves a snapshot, so undo is just "pop the last snapshot". Undo pushes the current state onto a `future` stack for redo; any new change clears it, like a text editor.
-- **Persistence:** issues are written to `localStorage` after every change; the undo history stays in memory.
+- **Persistence:** issues are written to `localStorage` after every change; the undo history stays in memory. On load, `parseSaved()` checks every saved issue: broken JSON falls back to the demo data, invalid entries and duplicate ids are dropped, and the ID counter is moved past the highest existing id so a new issue can never reuse one.
+- **No empty undo steps:** an empty title, an update or delete for an issue that doesn't exist, or setting a field to the value it already has (e.g. dropping a card back in its own column) changes nothing, so it doesn't add an undo step.
 - **Design tokens:** colours and fonts live in `src/index.css` under `@theme`; the light theme overrides the same variables, so components never hard-code colours.
-- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset).
+- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data).
 - **Deploy:** on every push to `main`, GitHub Actions runs lint and the tests, then builds with Vite and publishes to GitHub Pages. If a check fails, nothing is deployed.
 
 ## Tech stack
@@ -118,6 +119,7 @@ npm run lint     # check the code
 6. Unit tests and a lint + test check before every deploy
 7. README demo and screenshots, recorded automatically by a Playwright script
 8. Redo (`Ctrl/⌘ + Shift + Z` / `Ctrl + Y`) with its own history stack
+9. Edge cases: safe loading of corrupted saved data, no empty undo steps
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.

@@ -1,6 +1,6 @@
 // Pure data logic for Orbit: types, the reducer (create / update / delete / reset / undo / redo) and loading saved data.
 // No React here, so it can be tested directly (see reducer.test.ts).
-import type { Issue, Priority, Status } from './types'
+import { PRIORITY_LABEL, STATUS_LABEL, type Issue, type Priority, type Status } from './types'
 import { SEED_ISSUES } from './seed'
 
 export const STORAGE_KEY = 'orbit.v1'
@@ -29,6 +29,7 @@ function apply(s: Saved, action: Exclude<Action, { type: 'undo' } | { type: 'red
   const now = Date.now()
   switch (action.type) {
     case 'create': {
+      if (!action.title.trim()) return s // an issue needs a title
       const issue: Issue = {
         id: `ORB-${s.nextNumber}`,
         title: action.title.trim(),
@@ -40,9 +41,14 @@ function apply(s: Saved, action: Exclude<Action, { type: 'undo' } | { type: 'red
       }
       return { issues: [issue, ...s.issues], nextNumber: s.nextNumber + 1 }
     }
-    case 'update':
-      return { ...s, issues: s.issues.map((i) => (i.id === action.id ? { ...i, ...action.changes, updatedAt: now } : i)) }
+    case 'update': {
+      const old = s.issues.find((i) => i.id === action.id)
+      // Unknown id, or every field already has that value: nothing to save, so no undo step either.
+      if (!old || Object.entries(action.changes).every(([k, v]) => old[k as keyof Issue] === v)) return s
+      return { ...s, issues: s.issues.map((i) => (i === old ? { ...i, ...action.changes, updatedAt: now } : i)) }
+    }
     case 'delete':
+      if (!s.issues.some((i) => i.id === action.id)) return s
       return { ...s, issues: s.issues.filter((i) => i.id !== action.id) }
     case 'reset':
       return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1 }
@@ -69,16 +75,45 @@ export function reducer(state: State, action: Action): State {
   return { ...next, past: [...state.past, current].slice(-MAX_UNDO), future: [] }
 }
 
+// Checks one saved issue field by field, so a hand-edited or old-format entry can't crash the UI.
+function isIssue(x: unknown): x is Issue {
+  const i = x as Issue
+  return (
+    typeof i === 'object' && i !== null &&
+    typeof i.id === 'string' && /^ORB-\d+$/.test(i.id) &&
+    typeof i.title === 'string' && typeof i.description === 'string' &&
+    i.status in STATUS_LABEL && i.priority in PRIORITY_LABEL &&
+    typeof i.createdAt === 'number' && typeof i.updatedAt === 'number'
+  )
+}
+
+// Turns the raw localStorage string into data the app can trust, or null if it's unusable.
+// Bad entries are dropped (not the whole list), duplicate ids keep the first copy, and
+// nextNumber is raised past the highest id so a new issue can never reuse an existing id.
+export function parseSaved(raw: string | null): Saved | null {
+  if (!raw) return null
+  let parsed: { issues?: unknown; nextNumber?: unknown }
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!parsed || !Array.isArray(parsed.issues)) return null
+  const seen = new Set<string>()
+  const issues = parsed.issues.filter((x): x is Issue => isIssue(x) && !seen.has(x.id) && !!seen.add(x.id))
+  const highest = Math.max(0, ...issues.map((i) => Number(i.id.slice(4))))
+  const stored = typeof parsed.nextNumber === 'number' && Number.isInteger(parsed.nextNumber) ? parsed.nextNumber : 0
+  return { issues, nextNumber: Math.max(stored, highest + 1) }
+}
+
 // Load saved data; fall back to the seed if storage is empty, blocked or corrupted.
 export function loadInitial(): State {
+  let saved: Saved | null = null
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Saved
-      if (Array.isArray(parsed.issues) && typeof parsed.nextNumber === 'number') return { ...parsed, past: [], future: [] }
-    }
+    saved = parseSaved(localStorage.getItem(STORAGE_KEY))
   } catch {
-    /* private mode or bad JSON: use seed */
+    /* storage blocked (e.g. some private modes): use seed */
   }
+  if (saved) return { ...saved, past: [], future: [] }
   return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1, past: [], future: [] }
 }
