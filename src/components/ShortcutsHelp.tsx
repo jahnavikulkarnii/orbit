@@ -22,7 +22,7 @@ export function ShortcutsHelp({ onClose, extra = [] }: { onClose: () => void; ex
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-heading"
-        className="animate-pop w-full max-w-sm rounded-xl border border-border bg-panel p-4 shadow-2xl"
+        className="animate-pop w-full max-w-md rounded-xl border border-border bg-panel p-4 shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">

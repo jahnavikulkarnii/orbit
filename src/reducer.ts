@@ -1,4 +1,4 @@
-// Pure data logic for Orbit: types, the reducer (create / update / delete / reset / undo) and loading saved data.
+// Pure data logic for Orbit: types, the reducer (create / update / delete / reset / undo / redo) and loading saved data.
 // No React here, so it can be tested directly (see reducer.test.ts).
 import type { Issue, Priority, Status } from './types'
 import { SEED_ISSUES } from './seed'
@@ -13,6 +13,7 @@ export interface Saved {
 
 export interface State extends Saved {
   past: Saved[] // undo history, newest last (kept in memory only)
+  future: Saved[] // redo history: states you undid, newest last
 }
 
 export type Action =
@@ -21,9 +22,10 @@ export type Action =
   | { type: 'delete'; id: string }
   | { type: 'reset' }
   | { type: 'undo' }
+  | { type: 'redo' }
 
 // Applies one change and returns the new saved data. Pure: no side effects.
-function apply(s: Saved, action: Exclude<Action, { type: 'undo' }>): Saved {
+function apply(s: Saved, action: Exclude<Action, { type: 'undo' } | { type: 'redo' }>): Saved {
   const now = Date.now()
   switch (action.type) {
     case 'create': {
@@ -48,16 +50,23 @@ function apply(s: Saved, action: Exclude<Action, { type: 'undo' }>): Saved {
 }
 
 // Every change first saves a snapshot of the current data, so Ctrl/Cmd+Z can restore it.
+// Undo moves the current data onto `future`; redo moves it back. Any new change clears `future`,
+// because you can't redo into a timeline that no longer exists (same as text editors).
 export function reducer(state: State, action: Action): State {
+  const current: Saved = { issues: state.issues, nextNumber: state.nextNumber }
   if (action.type === 'undo') {
     const prev = state.past[state.past.length - 1]
     if (!prev) return state
-    return { ...prev, past: state.past.slice(0, -1) }
+    return { ...prev, past: state.past.slice(0, -1), future: [...state.future, current] }
   }
-  const snapshot: Saved = { issues: state.issues, nextNumber: state.nextNumber }
-  const next = apply(snapshot, action)
+  if (action.type === 'redo') {
+    const next = state.future[state.future.length - 1]
+    if (!next) return state
+    return { ...next, past: [...state.past, current].slice(-MAX_UNDO), future: state.future.slice(0, -1) }
+  }
+  const next = apply(current, action)
   if (next.issues === state.issues) return state // nothing changed
-  return { ...next, past: [...state.past, snapshot].slice(-MAX_UNDO) }
+  return { ...next, past: [...state.past, current].slice(-MAX_UNDO), future: [] }
 }
 
 // Load saved data; fall back to the seed if storage is empty, blocked or corrupted.
@@ -66,10 +75,10 @@ export function loadInitial(): State {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Saved
-      if (Array.isArray(parsed.issues) && typeof parsed.nextNumber === 'number') return { ...parsed, past: [] }
+      if (Array.isArray(parsed.issues) && typeof parsed.nextNumber === 'number') return { ...parsed, past: [], future: [] }
     }
   } catch {
     /* private mode or bad JSON: use seed */
   }
-  return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1, past: [] }
+  return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1, past: [], future: [] }
 }

@@ -4,7 +4,7 @@ import { SEED_ISSUES } from './seed'
 
 // A fresh starting state for every test: the 8 demo issues, no undo history.
 function start(): State {
-  return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1, past: [] }
+  return { issues: SEED_ISSUES, nextNumber: SEED_ISSUES.length + 1, past: [], future: [] }
 }
 
 describe('issue store', () => {
@@ -57,5 +57,35 @@ describe('issue store', () => {
     const s = reducer(start(), { type: 'create', title: 'My test', description: '', status: 'backlog', priority: 1 })
     expect(s.issues[0].status).toBe('backlog')
     expect(s.issues[0].priority).toBe(1)
+  })
+
+  it('redo brings back what undo removed', () => {
+    const deleted = reducer(start(), { type: 'delete', id: 'ORB-1' })
+    const undone = reducer(deleted, { type: 'undo' })
+    const redone = reducer(undone, { type: 'redo' })
+    expect(redone.issues).toHaveLength(7)
+    expect(redone.issues.some((i) => i.id === 'ORB-1')).toBe(false)
+    expect(redone.future).toHaveLength(0)
+    expect(redone.past).toHaveLength(1)
+  })
+
+  it('a new change after undo clears the redo history', () => {
+    const undone = reducer(reducer(start(), { type: 'delete', id: 'ORB-1' }), { type: 'undo' })
+    expect(undone.future).toHaveLength(1)
+    const changed = reducer(undone, { type: 'update', id: 'ORB-2', changes: { priority: 1 } })
+    expect(changed.future).toHaveLength(0)
+    expect(reducer(changed, { type: 'redo' })).toBe(changed)
+  })
+
+  it('several undos can be redone in order', () => {
+    let s = reducer(start(), { type: 'delete', id: 'ORB-1' })
+    s = reducer(s, { type: 'delete', id: 'ORB-2' })
+    s = reducer(reducer(s, { type: 'undo' }), { type: 'undo' })
+    expect(s.issues).toHaveLength(8)
+    s = reducer(s, { type: 'redo' })
+    expect(s.issues.some((i) => i.id === 'ORB-1')).toBe(false)
+    expect(s.issues.some((i) => i.id === 'ORB-2')).toBe(true)
+    s = reducer(s, { type: 'redo' })
+    expect(s.issues).toHaveLength(6)
   })
 })

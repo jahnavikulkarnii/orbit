@@ -35,7 +35,7 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Kanban board: drag cards between columns, or focus a card and press `[` / `]`
 - Create from a modal with required-title validation; `Ctrl/⌘ + Enter` to submit
 - Detail panel: edit title (empty titles rejected) and description, status, priority, timestamps, delete
-- Undo every change with `Ctrl/⌘ + Z` (50 steps), plus an Undo button on the delete toast
+- Undo every change with `Ctrl/⌘ + Z` (50 steps) and redo with `Ctrl/⌘ + Shift + Z` or `Ctrl + Y`, plus an Undo button on the delete toast
 
 **Finding things**
 - Command palette (`Ctrl/⌘ + K`): grouped commands, jump to any issue, arrow keys + Enter
@@ -59,16 +59,17 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 | `J` / `K` or `↓` / `↑` | Move through issues |
 | `Enter` | Open selected issue |
 | `Ctrl/⌘ + Z` | Undo last change |
+| `Ctrl/⌘ + Shift + Z` or `Ctrl + Y` | Redo |
 | `Ctrl/⌘ + B` | Switch list / board |
 | `[` / `]` | Move focused board card left / right |
 | `?` | Keyboard shortcuts |
 | `Esc` | Close dialog / clear search |
 
 ## How it works
-- **State:** one `useReducer` store (`src/reducer.ts`, provided by `src/store.tsx`). Every change (create, update, delete, reset) goes through a pure `apply()` function. Before each change the reducer saves a snapshot, so undo is just "pop the last snapshot".
+- **State:** one `useReducer` store (`src/reducer.ts`, provided by `src/store.tsx`). Every change (create, update, delete, reset) goes through a pure `apply()` function. Before each change the reducer saves a snapshot, so undo is just "pop the last snapshot". Undo pushes the current state onto a `future` stack for redo; any new change clears it, like a text editor.
 - **Persistence:** issues are written to `localStorage` after every change; the undo history stays in memory.
 - **Design tokens:** colours and fonts live in `src/index.css` under `@theme`; the light theme overrides the same variables, so components never hard-code colours.
-- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, the 50-step limit, reset).
+- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset).
 - **Deploy:** on every push to `main`, GitHub Actions runs lint and the tests, then builds with Vite and publishes to GitHub Pages. If a check fails, nothing is deployed.
 
 ## Tech stack
@@ -78,7 +79,7 @@ React 19 · TypeScript · Vite · Tailwind CSS v4 · GitHub Actions → GitHub P
 ```
 src/
   types.ts              Issue, Status, Priority types and labels
-  reducer.ts            Pure data logic: reducer, undo history, loading saved data
+  reducer.ts            Pure data logic: reducer, undo/redo history, loading saved data
   reducer.test.ts       Unit tests for the reducer (Vitest)
   store.tsx             React provider that holds the data and saves it
   seed.ts               Starter issues for the first visit
@@ -116,6 +117,7 @@ npm run lint     # check the code
 5. Mobile layout, light theme, reset demo data
 6. Unit tests and a lint + test check before every deploy
 7. README demo and screenshots, recorded automatically by a Playwright script
+8. Redo (`Ctrl/⌘ + Shift + Z` / `Ctrl + Y`) with its own history stack
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.

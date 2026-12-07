@@ -90,6 +90,11 @@ export default function App() {
     dispatch({ type: 'undo' })
     showToast('Undone')
   }, [state.past.length, dispatch, showToast])
+  const redo = useCallback(() => {
+    if (state.future.length === 0) { showToast('Nothing to redo'); return }
+    dispatch({ type: 'redo' })
+    showToast('Redone')
+  }, [state.future.length, dispatch, showToast])
   const onDeleted = useCallback((id: string) => {
     if (openId === id) setOpenId(null)
     showToast(`Deleted ${id}`, { label: 'Undo', run: () => dispatch({ type: 'undo' }) })
@@ -103,6 +108,7 @@ export default function App() {
     { id: 'new', section: 'Issues', label: 'Create new issue', hint: 'C', run: () => openNew() },
     { id: 'search', section: 'Issues', label: 'Search issues', hint: '/', run: () => setTimeout(() => searchRef.current?.focus(), 0) },
     { id: 'undo', section: 'Issues', label: 'Undo last change', hint: 'Ctrl Z', run: undo },
+    { id: 'redo', section: 'Issues', label: 'Redo', hint: 'Ctrl Shift Z', run: redo },
     { id: 'layout-list', section: 'Navigate', label: 'Show as list', hint: 'Ctrl B', run: () => setLayout('list') },
     { id: 'layout-board', section: 'Navigate', label: 'Show as board', hint: 'Ctrl B', run: () => setLayout('board') },
     { id: 'go-all', section: 'Navigate', label: 'Go to All issues', run: () => setView('all') },
@@ -114,7 +120,7 @@ export default function App() {
     { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
     ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
     { id: 'help', section: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
-  ], [openNew, undo, state.issues, toggleTheme, dispatch, showToast])
+  ], [openNew, undo, redo, state.issues, toggleTheme, dispatch, showToast])
 
   // Global keyboard shortcuts.
   useEffect(() => {
@@ -123,6 +129,7 @@ export default function App() {
       if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen((o) => !o); return }
       if (anyOverlay || isTyping(e.target)) return
       if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); setLayout((l) => (l === 'list' ? 'board' : 'list')); return }
+      if ((mod && e.shiftKey && e.key.toLowerCase() === 'z') || (mod && e.key.toLowerCase() === 'y')) { e.preventDefault(); redo(); return }
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return }
       if (mod || e.altKey) return
       const key = e.key.toLowerCase()
@@ -144,7 +151,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [anyOverlay, openNew, undo, layout, ordered, selectedId, openId])
+  }, [anyOverlay, openNew, undo, redo, layout, ordered, selectedId, openId])
 
   return (
     <div className="flex h-full">
@@ -197,6 +204,7 @@ export default function App() {
           onClose={() => setHelpOpen(false)}
           extra={[
             ['Ctrl/⌘ + Z', 'Undo last change'],
+            ['Ctrl/⌘ + Shift + Z', 'Redo (also Ctrl + Y)'],
             ['Ctrl/⌘ + B', 'Switch list / board'],
             ['J / K  or  ↓ / ↑', 'Move through issues'],
             ['Enter', 'Open selected issue'],
