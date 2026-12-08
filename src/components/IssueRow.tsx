@@ -1,6 +1,7 @@
 import { useIssues } from '../useIssues'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
 import { PriorityIcon, StatusIcon } from './Icons'
+import { LabelChips } from './Labels'
 
 function formatDate(ms: number) {
   return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
@@ -56,6 +57,8 @@ export function IssueRow({ issue, selected, onOpen, onDeleted }: Props) {
       >
         {issue.title}
       </button>
+
+      <LabelChips labels={issue.labels} className="hidden md:flex" />
 
       <span className="hidden shrink-0 text-[12px] text-faint sm:inline">{formatDate(issue.createdAt)}</span>
 

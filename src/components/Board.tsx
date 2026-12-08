@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useIssues } from '../useIssues'
 import { STATUS_LABEL, type Issue, type Status } from '../types'
 import { PriorityIcon, StatusIcon } from './Icons'
+import { LabelChips } from './Labels'
 
 const COLUMNS: Status[] = ['backlog', 'todo', 'in_progress', 'done', 'canceled']
 
@@ -73,6 +74,7 @@ export function Board({ issues, onNewIssue, onOpen }: Props) {
                       <PriorityIcon priority={issue.priority} />
                     </div>
                     <p className={`leading-snug ${status === 'done' || status === 'canceled' ? 'text-muted' : ''}`}>{issue.title}</p>
+                    <LabelChips labels={issue.labels} className="mt-2 flex-wrap" />
                   </article>
                 </li>
               ))}

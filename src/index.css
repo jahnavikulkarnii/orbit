@@ -12,6 +12,11 @@
   --color-faint: #5d6169;
   --color-accent: #5b5bd6;
   --color-accent-soft: #5b5bd633;
+  --color-label-bug: #eb5757;
+  --color-label-feature: #bb87fc;
+  --color-label-improvement: #4ea7fc;
+  --color-label-design: #f2994a;
+  --color-label-docs: #26b5ce;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 

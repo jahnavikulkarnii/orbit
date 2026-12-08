@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useIssues } from '../useIssues'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
+import { LabelPicker } from './Labels'
 
 interface Props {
   issue: Issue
@@ -108,6 +109,10 @@ export function IssueDetail({ issue, onClose, onDeleted }: Props) {
             <select aria-label="Priority" value={issue.priority} onChange={(e) => dispatch({ type: 'update', id: issue.id, changes: { priority: Number(e.target.value) as Priority } })} className="rounded-md border border-border bg-raised px-2 py-1">
               {([1, 2, 3, 4, 0] as Priority[]).map((p) => (<option key={p} value={p}>{PRIORITY_LABEL[p]}</option>))}
             </select>
+          </dd>
+          <dt className="self-start pt-0.5 text-faint">Labels</dt>
+          <dd>
+            <LabelPicker value={issue.labels} onChange={(labels) => dispatch({ type: 'update', id: issue.id, changes: { labels } })} />
           </dd>
           <dt className="text-faint">Created</dt>
           <dd className="text-muted">{formatDateTime(issue.createdAt)}</dd>

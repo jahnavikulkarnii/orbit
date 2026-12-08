@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useIssues } from '../useIssues'
-import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Priority, type Status } from '../types'
+import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Label, type Priority, type Status } from '../types'
+import { LabelPicker } from './Labels'
 
 interface Props {
   initialStatus: Status
@@ -13,6 +14,7 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState<Status>(initialStatus)
   const [priority, setPriority] = useState<Priority>(0)
+  const [labels, setLabels] = useState<Label[]>([])
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
 
@@ -31,7 +33,7 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
       titleRef.current?.focus()
       return
     }
-    dispatch({ type: 'create', title, description, status, priority })
+    dispatch({ type: 'create', title, description, status, priority, labels })
     onClose()
   }
 
@@ -80,6 +82,7 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
           <select aria-label="Priority" value={priority} onChange={(e) => setPriority(Number(e.target.value) as Priority)} className="rounded-md border border-border bg-raised px-2 py-1 text-[12px]">
             {([0, 1, 2, 3, 4] as Priority[]).map((p) => (<option key={p} value={p}>{PRIORITY_LABEL[p]}</option>))}
           </select>
+          <LabelPicker value={labels} onChange={setLabels} />
         </div>
 
         <div className="flex items-center justify-end gap-3 border-t border-border px-4 py-3">
