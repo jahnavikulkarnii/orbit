@@ -1,5 +1,6 @@
 export type Status = 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled'
 export type Priority = 0 | 1 | 2 | 3 | 4 // 0 none, 1 urgent, 2 high, 3 medium, 4 low
+export type Label = 'bug' | 'feature' | 'improvement' | 'design' | 'docs'
 
 export interface Issue {
   id: string // e.g. "ORB-12"
@@ -7,6 +8,7 @@ export interface Issue {
   description: string
   status: Status
   priority: Priority
+  labels: Label[] // kept unique and in LABELS order
   createdAt: number
   updatedAt: number
 }
@@ -27,4 +29,15 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
   2: 'High',
   3: 'Medium',
   4: 'Low',
+}
+
+// Fixed workspace labels, in the order they are shown everywhere.
+export const LABELS: Label[] = ['bug', 'feature', 'improvement', 'design', 'docs']
+
+export const LABEL_NAME: Record<Label, string> = {
+  bug: 'Bug',
+  feature: 'Feature',
+  improvement: 'Improvement',
+  design: 'Design',
+  docs: 'Docs',
 }

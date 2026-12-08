@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSaved, reducer, type State } from './reducer'
+import { cleanLabels, parseSaved, reducer, type State } from './reducer'
 import { SEED_ISSUES } from './seed'
 
 // A fresh starting state for every test: the 8 demo issues, no undo history.
@@ -110,7 +110,7 @@ describe('edge cases', () => {
 })
 
 describe('loading saved data', () => {
-  const good = { id: 'ORB-3', title: 'A', description: '', status: 'todo', priority: 2, createdAt: 1, updatedAt: 1 }
+  const good = { id: 'ORB-3', title: 'A', description: '', status: 'todo', priority: 2, labels: ['bug'], createdAt: 1, updatedAt: 1 }
 
   it('returns null for empty or broken JSON, so the app falls back to demo data', () => {
     expect(parseSaved(null)).toBeNull()
@@ -133,5 +133,40 @@ describe('loading saved data', () => {
     const raw = JSON.stringify({ issues: [{ ...good, id: 'ORB-12' }], nextNumber: 2 })
     expect(parseSaved(raw)?.nextNumber).toBe(13)
     expect(parseSaved(JSON.stringify({ issues: [] }))?.nextNumber).toBe(1)
+  })
+})
+
+describe('labels', () => {
+  it('a new issue keeps its labels, once each and in the fixed order', () => {
+    const s = reducer(start(), { type: 'create', title: 'T', description: '', status: 'todo', priority: 0, labels: ['docs', 'bug', 'docs'] })
+    expect(s.issues[0].labels).toEqual(['bug', 'docs'])
+  })
+
+  it('a new issue without labels gets an empty list', () => {
+    const s = reducer(start(), { type: 'create', title: 'T', description: '', status: 'todo', priority: 0 })
+    expect(s.issues[0].labels).toEqual([])
+  })
+
+  it('changing labels saves them and can be undone', () => {
+    const s = reducer(start(), { type: 'update', id: 'ORB-5', changes: { labels: ['bug', 'feature'] } })
+    expect(s.issues.find((i) => i.id === 'ORB-5')?.labels).toEqual(['bug', 'feature'])
+    expect(reducer(s, { type: 'undo' }).issues.find((i) => i.id === 'ORB-5')?.labels).toEqual(['feature'])
+  })
+
+  it('setting the same labels in a different order adds no undo step', () => {
+    const s = reducer(start(), { type: 'update', id: 'ORB-7', changes: { labels: ['design', 'improvement'] } })
+    expect(s.past).toHaveLength(1)
+    expect(reducer(s, { type: 'update', id: 'ORB-7', changes: { labels: ['improvement', 'design'] } })).toBe(s)
+  })
+
+  it('cleanLabels drops unknown values and non-lists', () => {
+    expect(cleanLabels(['bug', 'nope', 3, 'design'])).toEqual(['bug', 'design'])
+    expect(cleanLabels('bug')).toEqual([])
+    expect(cleanLabels(undefined)).toEqual([])
+  })
+
+  it('issues saved before labels existed load with no labels', () => {
+    const old = { id: 'ORB-1', title: 'Old', description: '', status: 'todo', priority: 0, createdAt: 1, updatedAt: 1 }
+    expect(parseSaved(JSON.stringify({ issues: [old], nextNumber: 2 }))?.issues[0].labels).toEqual([])
   })
 })
