@@ -9,7 +9,7 @@ import { ShortcutsHelp } from './components/ShortcutsHelp'
 import { Sidebar, type View } from './components/Sidebar'
 import { Toast, type ToastData } from './components/Toast'
 import { useIssues } from './useIssues'
-import { PRIORITY_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from './types'
+import { LABEL_NAME, LABELS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
 type Layout = 'list' | 'board'
@@ -20,8 +20,9 @@ function inView(issue: Issue, view: View) {
   return true
 }
 
-function matches(issue: Issue, query: string, priority: Priority | 'any') {
+function matches(issue: Issue, query: string, priority: Priority | 'any', label: Label | 'any') {
   if (priority !== 'any' && issue.priority !== priority) return false
+  if (label !== 'any' && !issue.labels.includes(label)) return false
   const q = query.trim().toLowerCase()
   if (!q) return true
   return issue.title.toLowerCase().includes(q) || issue.id.toLowerCase().includes(q) || issue.description.toLowerCase().includes(q)
@@ -38,6 +39,7 @@ export default function App() {
   const [view, setView] = useState<View>('all')
   const [query, setQuery] = useState('')
   const [priority, setPriority] = useState<Priority | 'any'>('any')
+  const [label, setLabel] = useState<Label | 'any'>('any')
   const [modalStatus, setModalStatus] = useState<Status | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -74,13 +76,13 @@ export default function App() {
     [state.issues],
   )
   const visible = useMemo(
-    () => state.issues.filter((i) => inView(i, view) && matches(i, query, priority)),
-    [state.issues, view, query, priority],
+    () => state.issues.filter((i) => inView(i, view) && matches(i, query, priority, label)),
+    [state.issues, view, query, priority, label],
   )
   // Same order as the list on screen, used for J/K navigation.
   const ordered = useMemo(() => STATUS_ORDER.flatMap((s) => visible.filter((i) => i.status === s)), [visible])
   const openIssue = state.issues.find((i) => i.id === openId) ?? null
-  const isFiltered = query.trim() !== '' || priority !== 'any'
+  const isFiltered = query.trim() !== '' || priority !== 'any' || label !== 'any'
   const anyOverlay = modalStatus !== null || paletteOpen || helpOpen
 
   const hideToast = useCallback(() => setToast(null), [])
@@ -101,7 +103,7 @@ export default function App() {
   }, [openId, dispatch, showToast])
 
   const openNew = useCallback((status?: Status) => setModalStatus(status ?? (view === 'backlog' ? 'backlog' : 'todo')), [view])
-  const clearFilters = () => { setQuery(''); setPriority('any') }
+  const clearFilters = () => { setQuery(''); setPriority('any'); setLabel('any') }
   const open = (id: string) => { setSelectedId(id); setOpenId(id) }
 
   const commands: Command[] = useMemo(() => [
@@ -115,6 +117,7 @@ export default function App() {
     { id: 'go-active', section: 'Navigate', label: 'Go to Active', run: () => setView('active') },
     { id: 'go-backlog', section: 'Navigate', label: 'Go to Backlog', run: () => setView('backlog') },
     ...([1, 2, 3, 4, 0] as Priority[]).map((p) => ({ id: `prio-${p}`, section: 'Filter', label: `Show priority: ${PRIORITY_LABEL[p]}`, run: () => setPriority(p) })),
+    ...LABELS.map((l) => ({ id: `label-${l}`, section: 'Filter', label: `Show label: ${LABEL_NAME[l]}`, run: () => setLabel(l) })),
     { id: 'clear', section: 'Filter', label: 'Clear filters', run: clearFilters },
     { id: 'theme', section: 'Settings', label: 'Toggle light / dark theme', run: toggleTheme },
     { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
@@ -174,6 +177,8 @@ export default function App() {
           onQuery={setQuery}
           priority={priority}
           onPriority={setPriority}
+          label={label}
+          onLabel={setLabel}
           onOpenPalette={() => setPaletteOpen(true)}
           layout={layout}
           onLayout={setLayout}

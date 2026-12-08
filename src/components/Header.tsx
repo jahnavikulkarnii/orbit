@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { PRIORITY_LABEL, type Priority } from '../types'
+import { LABEL_NAME, LABELS, PRIORITY_LABEL, type Label, type Priority } from '../types'
 
 interface Props {
   title: string
@@ -8,15 +8,17 @@ interface Props {
   onQuery: (q: string) => void
   priority: Priority | 'any'
   onPriority: (p: Priority | 'any') => void
+  label: Label | 'any'
+  onLabel: (l: Label | 'any') => void
   onOpenPalette: () => void
   layout: 'list' | 'board'
   onLayout: (l: 'list' | 'board') => void
   onOpenMenu: () => void
 }
 
-// Top bar of the main area: view title, live search, priority filter, command palette button.
+// Top bar of the main area: view title, live search, priority and label filters, command palette button.
 export const Header = forwardRef<HTMLInputElement, Props>(function Header(
-  { title, count, query, onQuery, priority, onPriority, onOpenPalette, layout, onLayout, onOpenMenu },
+  { title, count, query, onQuery, priority, onPriority, label, onLabel, onOpenPalette, layout, onLayout, onOpenMenu },
   searchRef,
 ) {
   return (
@@ -65,6 +67,16 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
         >
           <option value="any">Any priority</option>
           {([1, 2, 3, 4, 0] as Priority[]).map((p) => (<option key={p} value={p}>{PRIORITY_LABEL[p]}</option>))}
+        </select>
+
+        <select
+          aria-label="Filter by label"
+          value={label}
+          onChange={(e) => onLabel(e.target.value as Label | 'any')}
+          className="hidden h-7 rounded-md border border-border bg-raised px-2 text-[12px] sm:block"
+        >
+          <option value="any">Any label</option>
+          {LABELS.map((l) => (<option key={l} value={l}>{LABEL_NAME[l]}</option>))}
         </select>
 
         <button
