@@ -9,6 +9,7 @@ import { ShortcutsHelp } from './components/ShortcutsHelp'
 import { Sidebar, type View } from './components/Sidebar'
 import { Toast, type ToastData } from './components/Toast'
 import { useIssues } from './useIssues'
+import { useIssueRoute } from './useIssueRoute'
 import { LABEL_NAME, LABELS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
@@ -44,7 +45,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useIssueRoute()
   const [toast, setToast] = useState<ToastData | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const [layout, setLayout] = useState<Layout>(() => {
@@ -85,8 +86,29 @@ export default function App() {
   const isFiltered = query.trim() !== '' || priority !== 'any' || label !== 'any'
   const anyOverlay = modalStatus !== null || paletteOpen || helpOpen
 
-  const hideToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((message: string, action?: ToastData['action']) => setToast({ id: Date.now(), message, action }), [])
+
+  // A link can point at an issue that doesn't exist (typo, or deleted since). No panel opens;
+  // a notice says so, and when the notice closes the bad id is removed from the address.
+  const missingId = openId && !openIssue ? openId : null
+  const shownToast: ToastData | null = missingId ? { id: -1, message: `${missingId} doesn't exist` } : toast
+  const onToastDone = useCallback(() => {
+    if (missingId) setOpenId(null, { replace: true })
+    else setToast(null)
+  }, [missingId, setOpenId])
+
+  // The open issue (even one opened from a link) is always the selected one.
+  const activeId = openIssue?.id ?? selectedId
+
+  // Tab title follows the open issue, so a bookmark or shared tab says what it is.
+  useEffect(() => {
+    document.title = openIssue ? `${openIssue.id} ${openIssue.title} · Orbit` : 'Orbit · Issue tracker'
+  }, [openIssue])
+
+  const closeIssue = useCallback(() => {
+    if (openId) setSelectedId(openId) // keep the row highlighted after closing
+    setOpenId(null)
+  }, [openId, setOpenId])
   const undo = useCallback(() => {
     if (state.past.length === 0) { showToast('Nothing to undo'); return }
     dispatch({ type: 'undo' })
@@ -98,13 +120,13 @@ export default function App() {
     showToast('Redone')
   }, [state.future.length, dispatch, showToast])
   const onDeleted = useCallback((id: string) => {
-    if (openId === id) setOpenId(null)
+    if (openId === id) setOpenId(null, { replace: true }) // no Back step to a deleted issue
     showToast(`Deleted ${id}`, { label: 'Undo', run: () => dispatch({ type: 'undo' }) })
-  }, [openId, dispatch, showToast])
+  }, [openId, setOpenId, dispatch, showToast])
 
   const openNew = useCallback((status?: Status) => setModalStatus(status ?? (view === 'backlog' ? 'backlog' : 'todo')), [view])
   const clearFilters = () => { setQuery(''); setPriority('any'); setLabel('any') }
-  const open = (id: string) => { setSelectedId(id); setOpenId(id) }
+  const open = useCallback((id: string) => { setSelectedId(id); setOpenId(id) }, [setOpenId])
 
   const commands: Command[] = useMemo(() => [
     { id: 'new', section: 'Issues', label: 'Create new issue', hint: 'C', run: () => openNew() },
@@ -123,7 +145,7 @@ export default function App() {
     { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
     ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
     { id: 'help', section: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
-  ], [openNew, undo, redo, state.issues, toggleTheme, dispatch, showToast])
+  ], [openNew, undo, redo, state.issues, toggleTheme, dispatch, showToast, open, setOpenId])
 
   // Global keyboard shortcuts.
   useEffect(() => {
@@ -143,18 +165,18 @@ export default function App() {
         if (ordered.length === 0) return
         e.preventDefault()
         const step = key === 'j' || e.key === 'ArrowDown' ? 1 : -1
-        const idx = ordered.findIndex((i) => i.id === selectedId)
+        const idx = ordered.findIndex((i) => i.id === activeId)
         const next = ordered[Math.min(Math.max(idx === -1 ? 0 : idx + step, 0), ordered.length - 1)]
         setSelectedId(next.id)
         if (openId) setOpenId(next.id)
         document.querySelector(`[data-issue-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' })
-      } else if (e.key === 'Enter' && selectedId && layout === 'list') {
-        e.preventDefault(); setOpenId(selectedId)
+      } else if (e.key === 'Enter' && activeId && layout === 'list') {
+        e.preventDefault(); setOpenId(activeId)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [anyOverlay, openNew, undo, redo, layout, ordered, selectedId, openId])
+  }, [anyOverlay, openNew, undo, redo, layout, ordered, activeId, openId, setOpenId])
 
   return (
     <div className="flex h-full">
@@ -192,7 +214,7 @@ export default function App() {
             onNewIssue={openNew}
             isFiltered={isFiltered}
             onClearFilters={clearFilters}
-            selectedId={selectedId}
+            selectedId={activeId}
             onOpen={open}
             onDeleted={onDeleted}
           />
@@ -201,7 +223,7 @@ export default function App() {
           Clone Hackathon practice build · not affiliated with Linear
         </p>
       </main>
-      {openIssue && <IssueDetail issue={openIssue} onClose={() => setOpenId(null)} onDeleted={onDeleted} />}
+      {openIssue && <IssueDetail issue={openIssue} onClose={closeIssue} onDeleted={onDeleted} />}
       {modalStatus && <NewIssueModal initialStatus={modalStatus} onClose={() => setModalStatus(null)} />}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
       {helpOpen && (
@@ -217,7 +239,7 @@ export default function App() {
           ]}
         />
       )}
-      {toast && <Toast toast={toast} onDone={hideToast} />}
+      {shownToast && <Toast toast={shownToast} onDone={onToastDone} />}
     </div>
   )
 }
