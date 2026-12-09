@@ -35,6 +35,7 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Kanban board: drag cards between columns, or focus a card and press `[` / `]`
 - Create from a modal with required-title validation; `Ctrl/⌘ + Enter` to submit
 - Detail panel: edit title (empty titles rejected) and description, status, priority, labels, timestamps, delete
+- Every issue has its own link (e.g. `#/issue/ORB-4`): open it directly, reload without losing it, use Back/Forward, or press **Copy link** in the panel
 - Labels (Bug, Feature, Improvement, Design, Docs): toggle them in the detail panel or when creating; shown as coloured chips on rows and cards
 - Undo every change with `Ctrl/⌘ + Z` (50 steps) and redo with `Ctrl/⌘ + Shift + Z` or `Ctrl + Y`, plus an Undo button on the delete toast
 
@@ -71,8 +72,9 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - **Persistence:** issues are written to `localStorage` after every change; the undo history stays in memory. On load, `parseSaved()` checks every saved issue: broken JSON falls back to the demo data, invalid entries and duplicate ids are dropped, and the ID counter is moved past the highest existing id so a new issue can never reuse one.
 - **Labels:** a fixed set defined once in `src/types.ts`. `cleanLabels()` keeps each label once and in a fixed order, so the same set always looks and compares the same (re-picking the same labels adds no undo step). Data saved before labels existed loads with no labels. Label colours are design tokens in `index.css`.
 - **No empty undo steps:** an empty title, an update or delete for an issue that doesn't exist, or setting a field to the value it already has (e.g. dropping a card back in its own column) changes nothing, so it doesn't add an undo step.
+- **Links:** the open issue lives in the URL hash (`src/route.ts`, `src/useIssueRoute.ts`), which needs no server setup on GitHub Pages. Opening or closing the panel adds a history entry, so Back and Forward work; moving between issues with J/K replaces it, so Back doesn't step through every issue. A link to a missing or mistyped issue shows "ORB-99 doesn't exist" instead of an empty panel, and a malformed link is ignored rather than crashing the app. The tab title shows the open issue.
 - **Design tokens:** colours and fonts live in `src/index.css` under `@theme`; the light theme overrides the same variables, so components never hard-code colours.
-- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, labels, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data).
+- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, labels, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data). `src/route.test.ts` checks reading and building issue links, including mistyped and malformed ones.
 - **Deploy:** on every push to `main`, GitHub Actions runs lint and the tests, then builds with Vite and publishes to GitHub Pages. If a check fails, nothing is deployed.
 
 ## Tech stack
@@ -84,6 +86,9 @@ src/
   types.ts              Issue, Status, Priority types and labels
   reducer.ts            Pure data logic: reducer, undo/redo history, loading saved data
   reducer.test.ts       Unit tests for the reducer (Vitest)
+  route.ts              Reads and builds issue links (#/issue/ORB-4)
+  route.test.ts         Unit tests for issue links
+  useIssueRoute.ts      Keeps the open issue in the address bar, with Back/Forward
   store.tsx             React provider that holds the data and saves it
   seed.ts               Starter issues for the first visit
   App.tsx               Layout, filtering, global shortcuts, theme
@@ -124,6 +129,7 @@ npm run lint     # check the code
 8. Redo (`Ctrl/⌘ + Shift + Z` / `Ctrl + Y`) with its own history stack
 9. Edge cases: safe loading of corrupted saved data, no empty undo steps
 10. Labels on issues, label chips, and a label filter
+11. A link for every issue, with Back/Forward and Copy link
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.

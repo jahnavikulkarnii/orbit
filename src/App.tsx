@@ -10,6 +10,7 @@ import { Sidebar, type View } from './components/Sidebar'
 import { Toast, type ToastData } from './components/Toast'
 import { useIssues } from './useIssues'
 import { useIssueRoute } from './useIssueRoute'
+import { issueLink } from './route'
 import { LABEL_NAME, LABELS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
@@ -105,6 +106,18 @@ export default function App() {
     document.title = openIssue ? `${openIssue.id} ${openIssue.title} · Orbit` : 'Orbit · Issue tracker'
   }, [openIssue])
 
+  // Copies the shareable link. The clipboard can be unavailable (old browser, no permission),
+  // so say where the link is instead of failing silently.
+  const copyLink = useCallback(async (id: string) => {
+    const link = issueLink(id, window.location)
+    try {
+      await navigator.clipboard.writeText(link)
+      showToast(`Link to ${id} copied`)
+    } catch {
+      showToast(`Couldn't copy. The link is in the address bar.`)
+    }
+  }, [showToast])
+
   const closeIssue = useCallback(() => {
     if (openId) setSelectedId(openId) // keep the row highlighted after closing
     setOpenId(null)
@@ -144,8 +157,9 @@ export default function App() {
     { id: 'theme', section: 'Settings', label: 'Toggle light / dark theme', run: toggleTheme },
     { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
     ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
+    ...(openIssue ? [{ id: 'copy-link', section: 'Issues', label: `Copy link to ${openIssue.id}`, run: () => void copyLink(openIssue.id) }] : []),
     { id: 'help', section: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
-  ], [openNew, undo, redo, state.issues, toggleTheme, dispatch, showToast, open, setOpenId])
+  ], [openNew, undo, redo, state.issues, toggleTheme, dispatch, showToast, open, setOpenId, openIssue, copyLink])
 
   // Global keyboard shortcuts.
   useEffect(() => {
@@ -223,7 +237,7 @@ export default function App() {
           Clone Hackathon practice build · not affiliated with Linear
         </p>
       </main>
-      {openIssue && <IssueDetail issue={openIssue} onClose={closeIssue} onDeleted={onDeleted} />}
+      {openIssue && <IssueDetail issue={openIssue} onClose={closeIssue} onDeleted={onDeleted} onCopyLink={copyLink} />}
       {modalStatus && <NewIssueModal initialStatus={modalStatus} onClose={() => setModalStatus(null)} />}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
       {helpOpen && (

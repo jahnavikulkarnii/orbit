@@ -7,6 +7,7 @@ interface Props {
   issue: Issue
   onClose: () => void
   onDeleted: (id: string) => void
+  onCopyLink: (id: string) => void
 }
 
 function formatDateTime(ms: number) {
@@ -14,7 +15,7 @@ function formatDateTime(ms: number) {
 }
 
 // Side panel for one issue. Title and description save when you leave the field.
-export function IssueDetail({ issue, onClose, onDeleted }: Props) {
+export function IssueDetail({ issue, onClose, onDeleted, onCopyLink }: Props) {
   const { dispatch } = useIssues()
   // Drafts exist only while a field is being edited; otherwise the saved issue is shown,
   // so undo and other changes always appear immediately.
@@ -59,7 +60,16 @@ export function IssueDetail({ issue, onClose, onDeleted }: Props) {
     >
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
         <span className="text-muted">{issue.id}</span>
-        <button ref={closeRef} onClick={onClose} aria-label="Close issue panel" className="rounded px-1.5 text-muted hover:bg-hover hover:text-text">✕</button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => onCopyLink(issue.id)}
+            aria-label={`Copy link to ${issue.id}`}
+            className="rounded px-1.5 text-[12px] text-muted hover:bg-hover hover:text-text"
+          >
+            Copy link
+          </button>
+          <button ref={closeRef} onClick={onClose} aria-label="Close issue panel" className="rounded px-1.5 text-muted hover:bg-hover hover:text-text">✕</button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
