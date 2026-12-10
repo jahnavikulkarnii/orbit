@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import { LABEL_NAME, LABELS, PRIORITY_LABEL, type Label, type Priority } from '../types'
+import { SORT_KEYS, SORT_NAME, type SortKey } from '../sort'
 
 interface Props {
   title: string
@@ -10,15 +11,17 @@ interface Props {
   onPriority: (p: Priority | 'any') => void
   label: Label | 'any'
   onLabel: (l: Label | 'any') => void
+  sort: SortKey
+  onSort: (s: SortKey) => void
   onOpenPalette: () => void
   layout: 'list' | 'board'
   onLayout: (l: 'list' | 'board') => void
   onOpenMenu: () => void
 }
 
-// Top bar of the main area: view title, live search, priority and label filters, command palette button.
+// Top bar of the main area: view title, live search, priority and label filters, sort order, command palette button.
 export const Header = forwardRef<HTMLInputElement, Props>(function Header(
-  { title, count, query, onQuery, priority, onPriority, label, onLabel, onOpenPalette, layout, onLayout, onOpenMenu },
+  { title, count, query, onQuery, priority, onPriority, label, onLabel, sort, onSort, onOpenPalette, layout, onLayout, onOpenMenu },
   searchRef,
 ) {
   return (
@@ -40,7 +43,7 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
         ))}
       </div>
 
-      <div className="ml-auto flex min-w-0 items-center gap-2">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         <div className="relative">
           <input
             ref={searchRef}
@@ -77,6 +80,15 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
         >
           <option value="any">Any label</option>
           {LABELS.map((l) => (<option key={l} value={l}>{LABEL_NAME[l]}</option>))}
+        </select>
+
+        <select
+          aria-label="Sort issues"
+          value={sort}
+          onChange={(e) => onSort(e.target.value as SortKey)}
+          className="hidden h-7 rounded-md border border-border bg-raised px-2 text-[12px] sm:block"
+        >
+          {SORT_KEYS.map((k) => (<option key={k} value={k}>Sort: {SORT_NAME[k]}</option>))}
         </select>
 
         <button

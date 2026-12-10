@@ -43,6 +43,7 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Command palette (`Ctrl/⌘ + K`): grouped commands, jump to any issue, arrow keys + Enter
 - Instant search across title, ID and description (`/` to focus, `Esc` to clear)
 - Priority and label filters (also from the palette: "Show label: Bug") and views (All, Active, Backlog), with a clear "no results" state
+- Sort by priority, newest, recently updated or title, in both list and board; the choice is remembered
 
 **Quality**
 - Data saved in `localStorage` and restored on reload; falls back safely if storage is blocked or corrupted
@@ -72,9 +73,10 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - **Persistence:** issues are written to `localStorage` after every change; the undo history stays in memory. On load, `parseSaved()` checks every saved issue: broken JSON falls back to the demo data, invalid entries and duplicate ids are dropped, and the ID counter is moved past the highest existing id so a new issue can never reuse one.
 - **Labels:** a fixed set defined once in `src/types.ts`. `cleanLabels()` keeps each label once and in a fixed order, so the same set always looks and compares the same (re-picking the same labels adds no undo step). Data saved before labels existed loads with no labels. Label colours are design tokens in `index.css`.
 - **No empty undo steps:** an empty title, an update or delete for an issue that doesn't exist, or setting a field to the value it already has (e.g. dropping a card back in its own column) changes nothing, so it doesn't add an undo step.
+- **Sorting:** `src/sort.ts` is a pure function that returns a new sorted array, so the stored issues are never reordered. Priority puts Urgent first and "No priority" last; ties are broken by issue number, so the order never jumps around. An unknown saved sort value falls back to Priority.
 - **Links:** the open issue lives in the URL hash (`src/route.ts`, `src/useIssueRoute.ts`), which needs no server setup on GitHub Pages. Opening or closing the panel adds a history entry, so Back and Forward work; moving between issues with J/K replaces it, so Back doesn't step through every issue. A link to a missing or mistyped issue shows "ORB-99 doesn't exist" instead of an empty panel, and a malformed link is ignored rather than crashing the app. The tab title shows the open issue.
 - **Design tokens:** colours and fonts live in `src/index.css` under `@theme`; the light theme overrides the same variables, so components never hard-code colours.
-- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, labels, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data). `src/route.test.ts` checks reading and building issue links, including mistyped and malformed ones.
+- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, labels, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data). `src/route.test.ts` checks reading and building issue links, including mistyped and malformed ones. `src/sort.test.ts` covers each sort order, ties, and that sorting never changes the original list.
 - **Deploy:** on every push to `main`, GitHub Actions runs lint and the tests, then builds with Vite and publishes to GitHub Pages. If a check fails, nothing is deployed.
 
 ## Tech stack
@@ -88,6 +90,8 @@ src/
   reducer.test.ts       Unit tests for the reducer (Vitest)
   route.ts              Reads and builds issue links (#/issue/ORB-4)
   route.test.ts         Unit tests for issue links
+  sort.ts               Sort orders (priority, newest, updated, title)
+  sort.test.ts          Unit tests for sorting
   useIssueRoute.ts      Keeps the open issue in the address bar, with Back/Forward
   store.tsx             React provider that holds the data and saves it
   seed.ts               Starter issues for the first visit
@@ -130,6 +134,7 @@ npm run lint     # check the code
 9. Edge cases: safe loading of corrupted saved data, no empty undo steps
 10. Labels on issues, label chips, and a label filter
 11. A link for every issue, with Back/Forward and Copy link
+12. Sort options, remembered between visits
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.

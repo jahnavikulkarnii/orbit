@@ -11,7 +11,7 @@ import { Toast, type ToastData } from './components/Toast'
 import { useIssues } from './useIssues'
 import { useIssueRoute } from './useIssueRoute'
 import { issueLink } from './route'
-import { sortIssues } from './sort'
+import { SORT_KEYS, SORT_NAME, sortIssues, toSortKey, type SortKey } from './sort'
 import { LABEL_NAME, LABELS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
@@ -55,6 +55,12 @@ export default function App() {
   })
   useEffect(() => { try { localStorage.setItem('orbit.layout', layout) } catch { /* ignore */ } }, [layout])
 
+  // Sort order is a personal preference, so it is remembered like the layout and theme.
+  const [sort, setSort] = useState<SortKey>(() => {
+    try { return toSortKey(localStorage.getItem('orbit.sort')) } catch { return 'priority' }
+  })
+  useEffect(() => { try { localStorage.setItem('orbit.sort', sort) } catch { /* ignore */ } }, [sort])
+
   // Theme: saved choice, otherwise follow the operating system.
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -79,8 +85,8 @@ export default function App() {
     [state.issues],
   )
   const visible = useMemo(
-    () => sortIssues(state.issues.filter((i) => inView(i, view) && matches(i, query, priority, label)), 'priority'),
-    [state.issues, view, query, priority, label],
+    () => sortIssues(state.issues.filter((i) => inView(i, view) && matches(i, query, priority, label)), sort),
+    [state.issues, view, query, priority, label, sort],
   )
   // Same order as the list on screen, used for J/K navigation.
   const ordered = useMemo(() => STATUS_ORDER.flatMap((s) => visible.filter((i) => i.status === s)), [visible])
@@ -155,6 +161,7 @@ export default function App() {
     ...([1, 2, 3, 4, 0] as Priority[]).map((p) => ({ id: `prio-${p}`, section: 'Filter', label: `Show priority: ${PRIORITY_LABEL[p]}`, run: () => setPriority(p) })),
     ...LABELS.map((l) => ({ id: `label-${l}`, section: 'Filter', label: `Show label: ${LABEL_NAME[l]}`, run: () => setLabel(l) })),
     { id: 'clear', section: 'Filter', label: 'Clear filters', run: clearFilters },
+    ...SORT_KEYS.map((k) => ({ id: `sort-${k}`, section: 'Sort', label: `Sort by: ${SORT_NAME[k]}`, run: () => setSort(k) })),
     { id: 'theme', section: 'Settings', label: 'Toggle light / dark theme', run: toggleTheme },
     { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
     ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
@@ -216,6 +223,8 @@ export default function App() {
           onPriority={setPriority}
           label={label}
           onLabel={setLabel}
+          sort={sort}
+          onSort={setSort}
           onOpenPalette={() => setPaletteOpen(true)}
           layout={layout}
           onLayout={setLayout}
