@@ -11,6 +11,7 @@ import { Toast, type ToastData } from './components/Toast'
 import { useIssues } from './useIssues'
 import { useIssueRoute } from './useIssueRoute'
 import { issueLink } from './route'
+import { sortIssues } from './sort'
 import { LABEL_NAME, LABELS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
@@ -78,7 +79,7 @@ export default function App() {
     [state.issues],
   )
   const visible = useMemo(
-    () => state.issues.filter((i) => inView(i, view) && matches(i, query, priority, label)),
+    () => sortIssues(state.issues.filter((i) => inView(i, view) && matches(i, query, priority, label)), 'priority'),
     [state.issues, view, query, priority, label],
   )
   // Same order as the list on screen, used for J/K navigation.
