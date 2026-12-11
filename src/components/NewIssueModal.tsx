@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDialogFocus } from '../useDialogFocus'
 import { useIssues } from '../useIssues'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Label, type Priority, type Status } from '../types'
 import { LabelPicker } from './Labels'
@@ -17,6 +18,8 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
   const [labels, setLabels] = useState<Label[]>([])
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(boxRef)
 
   useEffect(() => titleRef.current?.focus(), [])
 
@@ -40,6 +43,7 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-black/50 px-4 pt-[12vh]" onMouseDown={onClose}>
       <div
+        ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-issue-heading"

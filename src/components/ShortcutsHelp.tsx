@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useDialogFocus } from '../useDialogFocus'
 
 const SHORTCUTS: [string, string][] = [
   ['Ctrl/⌘ + K', 'Command palette'],
@@ -10,6 +11,9 @@ const SHORTCUTS: [string, string][] = [
 ]
 
 export function ShortcutsHelp({ onClose, extra = [] }: { onClose: () => void; extra?: [string, string][] }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(boxRef)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -19,6 +23,7 @@ export function ShortcutsHelp({ onClose, extra = [] }: { onClose: () => void; ex
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 px-4" onMouseDown={onClose}>
       <div
+        ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-heading"

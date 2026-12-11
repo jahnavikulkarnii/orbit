@@ -60,6 +60,7 @@ export function Board({ issues, onNewIssue, onOpen }: Props) {
               {cards.map((issue) => (
                 <li key={issue.id}>
                   <article
+                    data-issue-id={issue.id}
                     draggable
                     tabIndex={0}
                     aria-label={`${issue.id} ${issue.title}. Press [ or ] to move between columns.`}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDialogFocus } from '../useDialogFocus'
 
 export interface Command {
   id: string
@@ -19,6 +20,8 @@ export function CommandPalette({ commands, onClose }: Props) {
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(boxRef)
 
   useEffect(() => inputRef.current?.focus(), [])
 
@@ -57,6 +60,7 @@ export function CommandPalette({ commands, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[14vh]" onMouseDown={onClose}>
       <div
+        ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"

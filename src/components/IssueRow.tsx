@@ -52,6 +52,7 @@ export function IssueRow({ issue, selected, onOpen, onDeleted }: Props) {
       </label>
 
       <button
+        data-open-issue
         onClick={() => onOpen?.(issue.id)}
         className={`min-w-0 flex-1 truncate text-left ${issue.status === 'done' || issue.status === 'canceled' ? 'text-muted' : ''}`}
       >

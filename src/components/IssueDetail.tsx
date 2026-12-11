@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useIssues } from '../useIssues'
+import { issueElement, useDialogFocus } from '../useDialogFocus'
 import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
 import { LabelPicker } from './Labels'
 
@@ -23,6 +24,10 @@ export function IssueDetail({ issue, onClose, onDeleted, onCopyLink }: Props) {
   const [descDraft, setDescDraft] = useState<string | null>(null)
   const [error, setError] = useState('')
   const closeRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
+  // Not modal, so no trap; on close, focus goes to this issue's row or card (even after J/K).
+  // If the issue was deleted, fall back to the first issue on screen so focus isn't lost.
+  useDialogFocus(panelRef, { trap: false, returnTo: () => issueElement(issue.id) ?? document.querySelector<HTMLElement>('[data-open-issue], article[data-issue-id]') })
   const title = titleDraft ?? issue.title
   const description = descDraft ?? issue.description
 
@@ -55,6 +60,7 @@ export function IssueDetail({ issue, onClose, onDeleted, onCopyLink }: Props) {
 
   return (
     <aside
+      ref={panelRef}
       aria-label={`Issue ${issue.id}`}
       className="animate-pop fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-border bg-panel shadow-2xl lg:static lg:z-auto lg:w-[400px] lg:shadow-none"
     >
