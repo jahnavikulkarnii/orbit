@@ -192,7 +192,8 @@ export default function App() {
         setSelectedId(next.id)
         if (openId) setOpenId(next.id)
         document.querySelector(`[data-issue-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' })
-      } else if (e.key === 'Enter' && activeId && layout === 'list') {
+      } else if (e.key === 'Enter' && activeId && layout === 'list' && !(e.target as HTMLElement).closest('button, a, [tabindex]')) {
+        // (A focused button or card handles its own Enter, so it opens the issue you're on.)
         e.preventDefault(); setOpenId(activeId)
       }
     }

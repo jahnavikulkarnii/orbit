@@ -50,6 +50,7 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - Light and dark themes from one set of design tokens; follows the system setting until you choose
 - Responsive down to 390px: the sidebar becomes a slide-out drawer, the detail panel goes full width
 - Keyboard-first: visible focus rings, `aria` labels on every control, `role="dialog"` modals, screen-reader status toasts
+- Focus is never lost: closing a dialog or the issue panel returns focus to where you were, and Tab stays inside open dialogs
 - Respects `prefers-reduced-motion`
 - "Reset demo data" command for a clean start
 
@@ -60,11 +61,12 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 | `C` | New issue |
 | `/` | Search issues |
 | `J` / `K` or `↓` / `↑` | Move through issues |
-| `Enter` | Open selected issue |
+| `Enter` | Open selected issue (or the focused row / board card) |
 | `Ctrl/⌘ + Z` | Undo last change |
 | `Ctrl/⌘ + Shift + Z` or `Ctrl + Y` | Redo |
 | `Ctrl/⌘ + B` | Switch list / board |
 | `[` / `]` | Move focused board card left / right |
+| `Enter` / `Space` | Open focused board card |
 | `?` | Keyboard shortcuts |
 | `Esc` | Close dialog / clear search |
 
@@ -75,8 +77,9 @@ A clean-room, Linear-style issue tracker built from scratch in React + TypeScrip
 - **No empty undo steps:** an empty title, an update or delete for an issue that doesn't exist, or setting a field to the value it already has (e.g. dropping a card back in its own column) changes nothing, so it doesn't add an undo step.
 - **Sorting:** `src/sort.ts` is a pure function that returns a new sorted array, so the stored issues are never reordered. Priority puts Urgent first and "No priority" last; ties are broken by issue number, so the order never jumps around. An unknown saved sort value falls back to Priority.
 - **Links:** the open issue lives in the URL hash (`src/route.ts`, `src/useIssueRoute.ts`), which needs no server setup on GitHub Pages. Opening or closing the panel adds a history entry, so Back and Forward work; moving between issues with J/K replaces it, so Back doesn't step through every issue. A link to a missing or mistyped issue shows "ORB-99 doesn't exist" instead of an empty panel, and a malformed link is ignored rather than crashing the app. The tab title shows the open issue.
+- **Focus:** `src/useDialogFocus.ts` remembers what had focus when a dialog opens, keeps Tab and Shift+Tab inside it (the wrap-around rule is a pure function in `src/focus.ts`), and puts focus back when it closes. Closing the issue panel focuses that issue's row or card, even after moving with J/K; if the issue was deleted, the first issue on screen. When one dialog opens another (a palette command opening the shortcuts help), the closing one hands over its return target instead of stealing focus.
 - **Design tokens:** colours and fonts live in `src/index.css` under `@theme`; the light theme overrides the same variables, so components never hard-code colours.
-- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, labels, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data). `src/route.test.ts` checks reading and building issue links, including mistyped and malformed ones. `src/sort.test.ts` covers each sort order, ties, and that sorting never changes the original list.
+- **Tests:** the reducer is plain TypeScript with no React, so `src/reducer.test.ts` tests it directly with Vitest (create, update, delete, undo, redo, the 50-step limit, reset, labels, plus edge cases: empty titles, unknown ids, no-op changes, and corrupted or hand-edited saved data). `src/route.test.ts` checks reading and building issue links, including mistyped and malformed ones. `src/sort.test.ts` covers each sort order, ties, and that sorting never changes the original list. `src/focus.test.ts` checks the Tab wrap-around rule.
 - **Deploy:** on every push to `main`, GitHub Actions runs lint and the tests, then builds with Vite and publishes to GitHub Pages. If a check fails, nothing is deployed.
 
 ## Tech stack
@@ -93,6 +96,9 @@ src/
   sort.ts               Sort orders (priority, newest, updated, title)
   sort.test.ts          Unit tests for sorting
   useIssueRoute.ts      Keeps the open issue in the address bar, with Back/Forward
+  focus.ts              Focus-trap rule (pure, unit-tested)
+  focus.test.ts         Unit tests for the focus trap
+  useDialogFocus.ts     Returns focus on close and keeps Tab inside dialogs
   store.tsx             React provider that holds the data and saves it
   seed.ts               Starter issues for the first visit
   App.tsx               Layout, filtering, global shortcuts, theme
@@ -135,6 +141,7 @@ npm run lint     # check the code
 10. Labels on issues, label chips, and a label filter
 11. A link for every issue, with Back/Forward and Copy link
 12. Sort options, remembered between visits
+13. Accessibility: focus returns after dialogs close, Tab stays inside dialogs, Enter fixes for rows and board cards
 
 ## AI disclosure
 Built with help from Claude (Anthropic) as a coding assistant. I reviewed, tested and can explain every file.

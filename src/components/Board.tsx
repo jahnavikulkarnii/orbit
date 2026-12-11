@@ -13,7 +13,7 @@ interface Props {
 }
 
 // Kanban board. Drag a card to another column to change its status.
-// Keyboard alternative: focus a card and press [ or ] to move it left or right.
+// Keyboard alternative: focus a card and press [ or ] to move it left or right; Enter or Space opens it.
 export function Board({ issues, onNewIssue, onOpen }: Props) {
   const { dispatch } = useIssues()
   const [dragId, setDragId] = useState<string | null>(null)
@@ -27,7 +27,12 @@ export function Board({ issues, onNewIssue, onOpen }: Props) {
     const idx = COLUMNS.indexOf(issue.status)
     if (e.key === '[' && idx > 0) move(issue.id, COLUMNS[idx - 1])
     else if (e.key === ']' && idx < COLUMNS.length - 1) move(issue.id, COLUMNS[idx + 1])
-    else if (e.key === 'Enter' && onOpen) onOpen(issue.id)
+    else if ((e.key === 'Enter' || e.key === ' ') && onOpen) {
+      // preventDefault stops the same key press from also "clicking" the panel's close
+      // button, which gets focus as soon as the panel opens.
+      e.preventDefault()
+      onOpen(issue.id)
+    }
   }
 
   return (
