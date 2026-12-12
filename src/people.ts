@@ -10,7 +10,11 @@ export function initials(name: string): string {
 }
 
 // Same id -> same colour every time (1 to 5), so a person is easy to spot across the app.
+// Team members take colours in team order, so no two of the first five ever share one;
+// any other id falls back to a hash of the id.
 export function avatarTone(id: string): number {
+  const index = MEMBERS.findIndex((m) => m.id === id)
+  if (index !== -1) return (index % 5) + 1
   let hash = 0
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   return (hash % 5) + 1

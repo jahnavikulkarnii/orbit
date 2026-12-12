@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { avatarTone, initials, memberById } from './people'
+import { MEMBERS } from './types'
 
 describe('avatars', () => {
   it('uses first and last initials for full names', () => {
@@ -26,6 +27,11 @@ describe('avatars', () => {
       expect(avatarTone(id)).toBeGreaterThanOrEqual(1)
       expect(avatarTone(id)).toBeLessThanOrEqual(5)
     }
+  })
+
+  it('no two team members share a colour', () => {
+    const tones = MEMBERS.map((m) => avatarTone(m.id))
+    expect(new Set(tones).size).toBe(MEMBERS.length)
   })
 
   it('finds team members by id', () => {

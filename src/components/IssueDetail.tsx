@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useIssues } from '../useIssues'
 import { issueElement, useDialogFocus } from '../useDialogFocus'
-import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
+import { MEMBERS, PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Issue, type Priority, type Status } from '../types'
 import { LabelPicker } from './Labels'
+import { Avatar } from './Avatar'
 
 interface Props {
   issue: Issue
@@ -124,6 +125,14 @@ export function IssueDetail({ issue, onClose, onDeleted, onCopyLink }: Props) {
           <dd>
             <select aria-label="Priority" value={issue.priority} onChange={(e) => dispatch({ type: 'update', id: issue.id, changes: { priority: Number(e.target.value) as Priority } })} className="rounded-md border border-border bg-raised px-2 py-1">
               {([1, 2, 3, 4, 0] as Priority[]).map((p) => (<option key={p} value={p}>{PRIORITY_LABEL[p]}</option>))}
+            </select>
+          </dd>
+          <dt className="text-faint">Assignee</dt>
+          <dd className="flex items-center gap-2">
+            <Avatar id={issue.assignee} />
+            <select aria-label="Assignee" value={issue.assignee ?? ''} onChange={(e) => dispatch({ type: 'update', id: issue.id, changes: { assignee: e.target.value || null } })} className="rounded-md border border-border bg-raised px-2 py-1">
+              <option value="">Unassigned</option>
+              {MEMBERS.map((m) => (<option key={m.id} value={m.id}>{m.name}</option>))}
             </select>
           </dd>
           <dt className="self-start pt-0.5 text-faint">Labels</dt>

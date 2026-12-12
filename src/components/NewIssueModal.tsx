@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDialogFocus } from '../useDialogFocus'
 import { useIssues } from '../useIssues'
-import { PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Label, type Priority, type Status } from '../types'
+import { MEMBERS, PRIORITY_LABEL, STATUS_LABEL, STATUS_ORDER, type Label, type Priority, type Status } from '../types'
 import { LabelPicker } from './Labels'
 
 interface Props {
@@ -16,6 +16,7 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
   const [status, setStatus] = useState<Status>(initialStatus)
   const [priority, setPriority] = useState<Priority>(0)
   const [labels, setLabels] = useState<Label[]>([])
+  const [assignee, setAssignee] = useState<string | null>(null)
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -36,7 +37,7 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
       titleRef.current?.focus()
       return
     }
-    dispatch({ type: 'create', title, description, status, priority, labels })
+    dispatch({ type: 'create', title, description, status, priority, labels, assignee })
     onClose()
   }
 
@@ -85,6 +86,10 @@ export function NewIssueModal({ initialStatus, onClose }: Props) {
           </select>
           <select aria-label="Priority" value={priority} onChange={(e) => setPriority(Number(e.target.value) as Priority)} className="rounded-md border border-border bg-raised px-2 py-1 text-[12px]">
             {([0, 1, 2, 3, 4] as Priority[]).map((p) => (<option key={p} value={p}>{PRIORITY_LABEL[p]}</option>))}
+          </select>
+          <select aria-label="Assignee" value={assignee ?? ''} onChange={(e) => setAssignee(e.target.value || null)} className="rounded-md border border-border bg-raised px-2 py-1 text-[12px]">
+            <option value="">Unassigned</option>
+            {MEMBERS.map((m) => (<option key={m.id} value={m.id}>{m.name}</option>))}
           </select>
           <LabelPicker value={labels} onChange={setLabels} />
         </div>

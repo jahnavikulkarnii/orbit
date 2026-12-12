@@ -12,7 +12,7 @@ import { useIssues } from './useIssues'
 import { useIssueRoute } from './useIssueRoute'
 import { issueLink } from './route'
 import { SORT_KEYS, SORT_NAME, sortIssues, toSortKey, type SortKey } from './sort'
-import { LABEL_NAME, LABELS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
+import { LABEL_NAME, LABELS, MEMBERS, PRIORITY_LABEL, STATUS_ORDER, type Issue, type Label, type Priority, type Status } from './types'
 
 const VIEW_TITLE: Record<View, string> = { all: 'All issues', active: 'Active', backlog: 'Backlog' }
 type Layout = 'list' | 'board'
@@ -166,6 +166,12 @@ export default function App() {
     { id: 'reset', section: 'Settings', label: 'Reset demo data', run: () => { dispatch({ type: 'reset' }); setOpenId(null); showToast('Demo data restored', { label: 'Undo', run: () => dispatch({ type: 'undo' }) }) } },
     ...state.issues.map((i) => ({ id: `open-${i.id}`, section: 'Open issue', label: `${i.id}  ${i.title}`, run: () => open(i.id) })),
     ...(openIssue ? [{ id: 'copy-link', section: 'Issues', label: `Copy link to ${openIssue.id}`, run: () => void copyLink(openIssue.id) }] : []),
+    // Assign the open issue without leaving the keyboard.
+    ...(openIssue
+      ? [...MEMBERS.map((m) => ({ id: `assign-${m.id}`, label: m.name, assignee: m.id as string | null })), { id: 'assign-none', label: 'nobody (unassign)', assignee: null }]
+          .filter((a) => a.assignee !== openIssue.assignee)
+          .map((a) => ({ id: a.id, section: 'Assign', label: `Assign ${openIssue.id} to ${a.label}`, run: () => dispatch({ type: 'update', id: openIssue.id, changes: { assignee: a.assignee } }) }))
+      : []),
     { id: 'help', section: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
   ], [openNew, undo, redo, state.issues, toggleTheme, dispatch, showToast, open, setOpenId, openIssue, copyLink])
 

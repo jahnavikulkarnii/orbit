@@ -3,6 +3,7 @@ import { useIssues } from '../useIssues'
 import { STATUS_LABEL, type Issue, type Status } from '../types'
 import { PriorityIcon, StatusIcon } from './Icons'
 import { LabelChips } from './Labels'
+import { Avatar } from './Avatar'
 
 const COLUMNS: Status[] = ['backlog', 'todo', 'in_progress', 'done', 'canceled']
 
@@ -77,7 +78,10 @@ export function Board({ issues, onNewIssue, onOpen }: Props) {
                   >
                     <div className="mb-1.5 flex items-center justify-between text-[12px] text-muted">
                       <span>{issue.id}</span>
-                      <PriorityIcon priority={issue.priority} />
+                      <span className="flex items-center gap-1.5">
+                        <PriorityIcon priority={issue.priority} />
+                        <Avatar id={issue.assignee} size={18} />
+                      </span>
                     </div>
                     <p className={`leading-snug ${status === 'done' || status === 'canceled' ? 'text-muted' : ''}`}>{issue.title}</p>
                     <LabelChips labels={issue.labels} className="mt-2 flex-wrap" />
