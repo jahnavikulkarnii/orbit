@@ -1,6 +1,6 @@
 // Pure data logic for Orbit: types, the reducer (create / update / delete / reset / undo / redo) and loading saved data.
 // No React here, so it can be tested directly (see reducer.test.ts).
-import { LABELS, PRIORITY_LABEL, STATUS_LABEL, type Issue, type Label, type Priority, type Status } from './types'
+import { LABELS, MEMBERS, PRIORITY_LABEL, STATUS_LABEL, type Issue, type Label, type Priority, type Status } from './types'
 import { SEED_ISSUES } from './seed'
 
 export const STORAGE_KEY = 'orbit.v1'
@@ -17,8 +17,8 @@ export interface State extends Saved {
 }
 
 export type Action =
-  | { type: 'create'; title: string; description: string; status: Status; priority: Priority; labels?: Label[] }
-  | { type: 'update'; id: string; changes: Partial<Pick<Issue, 'title' | 'description' | 'status' | 'priority' | 'labels'>> }
+  | { type: 'create'; title: string; description: string; status: Status; priority: Priority; labels?: Label[]; assignee?: string | null }
+  | { type: 'update'; id: string; changes: Partial<Pick<Issue, 'title' | 'description' | 'status' | 'priority' | 'labels' | 'assignee'>> }
   | { type: 'delete'; id: string }
   | { type: 'reset' }
   | { type: 'undo' }
@@ -28,6 +28,12 @@ export type Action =
 // looks the same and compares equal.
 export function cleanLabels(labels: unknown): Label[] {
   return Array.isArray(labels) ? LABELS.filter((l) => labels.includes(l)) : []
+}
+
+// A known team member's id, or null (unassigned). Anything else, e.g. a removed member
+// in old saved data, becomes unassigned instead of showing a broken avatar.
+export function cleanAssignee(id: unknown): string | null {
+  return MEMBERS.some((m) => m.id === id) ? (id as string) : null
 }
 
 // Field comparison that also treats two label lists with the same items as equal.
@@ -49,6 +55,7 @@ function apply(s: Saved, action: Exclude<Action, { type: 'undo' } | { type: 'red
         status: action.status,
         priority: action.priority,
         labels: cleanLabels(action.labels),
+        assignee: cleanAssignee(action.assignee),
         createdAt: now,
         updatedAt: now,
       }
@@ -56,7 +63,9 @@ function apply(s: Saved, action: Exclude<Action, { type: 'undo' } | { type: 'red
     }
     case 'update': {
       const old = s.issues.find((i) => i.id === action.id)
-      const changes = 'labels' in action.changes ? { ...action.changes, labels: cleanLabels(action.changes.labels) } : action.changes
+      const changes = { ...action.changes }
+      if ('labels' in changes) changes.labels = cleanLabels(changes.labels)
+      if ('assignee' in changes) changes.assignee = cleanAssignee(changes.assignee)
       // Unknown id, or every field already has that value: nothing to save, so no undo step either.
       if (!old || Object.entries(changes).every(([k, v]) => same(old[k as keyof Issue], v))) return s
       return { ...s, issues: s.issues.map((i) => (i === old ? { ...i, ...changes, updatedAt: now } : i)) }
@@ -97,6 +106,7 @@ function isIssue(x: unknown): x is Issue {
     typeof i.id === 'string' && /^ORB-\d+$/.test(i.id) &&
     typeof i.title === 'string' && typeof i.description === 'string' &&
     i.status in STATUS_LABEL && i.priority in PRIORITY_LABEL && Array.isArray(i.labels) &&
+    (i.assignee === null || typeof i.assignee === 'string') &&
     typeof i.createdAt === 'number' && typeof i.updatedAt === 'number'
   )
 }
@@ -115,8 +125,10 @@ export function parseSaved(raw: string | null): Saved | null {
   if (!parsed || !Array.isArray(parsed.issues)) return null
   const seen = new Set<string>()
   const issues = parsed.issues
-    // Data saved before labels existed has no labels field: treat it as no labels.
-    .map((x) => (typeof x === 'object' && x !== null ? { ...x, labels: cleanLabels((x as Issue).labels) } : x))
+    // Data saved before labels or assignees existed lacks those fields: treat as none / unassigned.
+    .map((x) => (typeof x === 'object' && x !== null
+      ? { ...x, labels: cleanLabels((x as Issue).labels), assignee: cleanAssignee((x as Issue).assignee) }
+      : x))
     .filter((x): x is Issue => isIssue(x) && !seen.has(x.id) && !!seen.add(x.id))
   const highest = Math.max(0, ...issues.map((i) => Number(i.id.slice(4))))
   const stored = typeof parsed.nextNumber === 'number' && Number.isInteger(parsed.nextNumber) ? parsed.nextNumber : 0

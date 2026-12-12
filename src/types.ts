@@ -9,6 +9,7 @@ export interface Issue {
   status: Status
   priority: Priority
   labels: Label[] // kept unique and in LABELS order
+  assignee: string | null // a MEMBERS id, or null for unassigned
   createdAt: number
   updatedAt: number
 }
@@ -41,3 +42,17 @@ export const LABEL_NAME: Record<Label, string> = {
   design: 'Design',
   docs: 'Docs',
 }
+
+export interface Member {
+  id: string
+  name: string
+}
+
+// The demo workspace's team. Assignees are stored by id, so renaming someone
+// here updates every issue at once.
+export const MEMBERS: Member[] = [
+  { id: 'jk', name: 'Jahnavi Kulkarni' },
+  { id: 'am', name: 'Aarav Mehta' },
+  { id: 'mi', name: 'Meera Iyer' },
+  { id: 'rd', name: 'Rohan Das' },
+]

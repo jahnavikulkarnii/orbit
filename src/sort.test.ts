@@ -3,7 +3,7 @@ import { sortIssues, toSortKey } from './sort'
 import type { Issue, Priority } from './types'
 
 function issue(n: number, over: Partial<Issue> = {}): Issue {
-  return { id: `ORB-${n}`, title: `Issue ${n}`, description: '', status: 'todo', priority: 0, labels: [], createdAt: n, updatedAt: n, ...over }
+  return { id: `ORB-${n}`, title: `Issue ${n}`, description: '', status: 'todo', priority: 0, labels: [], assignee: null, createdAt: n, updatedAt: n, ...over }
 }
 const ids = (list: Issue[]) => list.map((i) => i.id)
 

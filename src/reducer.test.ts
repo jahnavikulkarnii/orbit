@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanLabels, parseSaved, reducer, type State } from './reducer'
+import { cleanAssignee, cleanLabels, parseSaved, reducer, type State } from './reducer'
 import { SEED_ISSUES } from './seed'
 
 // A fresh starting state for every test: the 8 demo issues, no undo history.
@@ -110,7 +110,7 @@ describe('edge cases', () => {
 })
 
 describe('loading saved data', () => {
-  const good = { id: 'ORB-3', title: 'A', description: '', status: 'todo', priority: 2, labels: ['bug'], createdAt: 1, updatedAt: 1 }
+  const good = { id: 'ORB-3', title: 'A', description: '', status: 'todo', priority: 2, labels: ['bug'], assignee: 'mi', createdAt: 1, updatedAt: 1 }
 
   it('returns null for empty or broken JSON, so the app falls back to demo data', () => {
     expect(parseSaved(null)).toBeNull()
@@ -168,5 +168,40 @@ describe('labels', () => {
   it('issues saved before labels existed load with no labels', () => {
     const old = { id: 'ORB-1', title: 'Old', description: '', status: 'todo', priority: 0, createdAt: 1, updatedAt: 1 }
     expect(parseSaved(JSON.stringify({ issues: [old], nextNumber: 2 }))?.issues[0].labels).toEqual([])
+  })
+})
+
+describe('assignees', () => {
+  it('a new issue can be assigned when created', () => {
+    const s = reducer(start(), { type: 'create', title: 'T', description: '', status: 'todo', priority: 0, assignee: 'rd' })
+    expect(s.issues[0].assignee).toBe('rd')
+  })
+
+  it('a new issue without an assignee is unassigned', () => {
+    const s = reducer(start(), { type: 'create', title: 'T', description: '', status: 'todo', priority: 0 })
+    expect(s.issues[0].assignee).toBeNull()
+  })
+
+  it('reassigning saves, can be undone, and unassigning works', () => {
+    const s = reducer(start(), { type: 'update', id: 'ORB-3', changes: { assignee: 'rd' } })
+    expect(s.issues.find((i) => i.id === 'ORB-3')?.assignee).toBe('rd')
+    expect(reducer(s, { type: 'undo' }).issues.find((i) => i.id === 'ORB-3')?.assignee).toBe('am')
+    expect(reducer(s, { type: 'update', id: 'ORB-3', changes: { assignee: null } }).issues.find((i) => i.id === 'ORB-3')?.assignee).toBeNull()
+  })
+
+  it('assigning the same person again adds no undo step', () => {
+    const s = start()
+    expect(reducer(s, { type: 'update', id: 'ORB-3', changes: { assignee: 'am' } })).toBe(s)
+  })
+
+  it('an unknown person becomes unassigned', () => {
+    expect(cleanAssignee('zz')).toBeNull()
+    expect(cleanAssignee(undefined)).toBeNull()
+    expect(cleanAssignee('jk')).toBe('jk')
+  })
+
+  it('issues saved before assignees existed load as unassigned', () => {
+    const old = { id: 'ORB-1', title: 'Old', description: '', status: 'todo', priority: 0, labels: [], createdAt: 1, updatedAt: 1 }
+    expect(parseSaved(JSON.stringify({ issues: [old], nextNumber: 2 }))?.issues[0].assignee).toBeNull()
   })
 })
