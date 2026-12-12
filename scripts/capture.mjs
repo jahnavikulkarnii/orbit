@@ -13,7 +13,7 @@ mkdirSync('tmp-video', { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
 const wait = (page, ms) => page.waitForTimeout(ms)
 
-// 1. Demo video: create a labelled issue, open the board from the palette, drag a card, undo.
+// 1. Demo video: create a labelled, assigned issue, open the board from the palette, drag a card, undo.
 {
   const ctx = await browser.newContext({
     viewport: { width: 1200, height: 675 },
@@ -28,6 +28,8 @@ const wait = (page, ms) => page.waitForTimeout(ms)
   await page.keyboard.type('Ship the walkthrough video', { delay: 45 })
   await wait(page, 300)
   await page.getByRole('dialog').getByRole('button', { name: 'Feature' }).click()
+  await wait(page, 300)
+  await page.getByRole('dialog').getByLabel('Assignee').selectOption({ label: 'Jahnavi Kulkarni' })
   await wait(page, 500)
   await page.keyboard.press('Control+Enter')
   await wait(page, 1000)
